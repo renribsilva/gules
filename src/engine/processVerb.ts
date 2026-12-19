@@ -65,7 +65,7 @@ export async function processVerb(
         variations: {
           hasVariations: false,
           forcedVerb: false,
-          processedInput: null,
+          processedInput: originalVerb,
           originalInput: null,
           prefixFounded: false,
           matchingAfixo: null,
