@@ -29,8 +29,13 @@
     "dev": "tsdown --watch",
     "typecheck": "tsc --noEmit",
     "typecheck:tests": "tsc --noEmit -p tsconfig.test.json",
+    "typecheck:scripts": "tsc --noEmit -p tsconfig.scripts.json",
     "prepack": "npm run build",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "generate:afixos": "tsx scripts/editAfixosJson.ts",
+    "generate:all-verbs": "tsx scripts/editAllVerbsJson.ts",
+    "generate:models": "tsx scripts/editModelsJson.ts",
+    "generate:rules-by-term": "tsx scripts/editRulesByTermJson.ts"
   },
   "keywords": [
     "portuguese",
