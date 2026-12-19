@@ -28,10 +28,28 @@ function levenshtein(a: string, b: string): number {
 }
 
 function substringSimilarity(a: string, b: string): number {
-  const common = a.split("").filter((char) => b.includes(char)).length;
+  const countCharacters = (value: string) => {
+    const counts = new Map<string, number>();
+
+    for (const char of value) {
+      counts.set(char, (counts.get(char) ?? 0) + 1);
+    }
+
+    return counts;
+  };
+
+  const countsA = countCharacters(a);
+  const countsB = countCharacters(b);
+
+  let common = 0;
+
+  for (const [char, countA] of countsA) {
+    common += Math.min(countA, countsB.get(char) ?? 0);
+  }
+
   const maxLength = Math.max(a.length, b.length);
 
-  return common / maxLength;
+  return maxLength === 0 ? 1 : common / maxLength;
 }
 
 /*

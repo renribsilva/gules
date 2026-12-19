@@ -37,18 +37,27 @@ export function findSimilarWords(
   return similarWords;
 }
 
-let normalizedCache: Record<string, string> | null = null;
+const normalizedCache = new WeakMap<
+  Record<string, any>,
+  Record<string, string>
+>();
 
-export function getNormalizedJsonKeys(jsonObject: Record<string, any>) {
-  if (!normalizedCache) {
-    normalizedCache = Object.keys(jsonObject).reduce(
-      (acc, key) => {
-        acc[ni(key)] = key;
-        return acc;
-      },
-      {} as Record<string, string>,
-    );
-  }
+export function getNormalizedJsonKeys(
+  jsonObject: Record<string, any>,
+) {
+  const cached = normalizedCache.get(jsonObject);
 
-  return normalizedCache;
+  if (cached) return cached;
+
+  const normalizedKeys = Object.keys(jsonObject).reduce(
+    (acc, key) => {
+      acc[ni(key)] = key;
+      return acc;
+    },
+    {} as Record<string, string>,
+  );
+
+  normalizedCache.set(jsonObject, normalizedKeys);
+
+  return normalizedKeys;
 }

@@ -27,8 +27,10 @@ export async function processVerb(
   let cleanedVerb = normalizedVerb;
 
   if (punct) {
-    const regex = new RegExp(`[${punct.join("")}]`, "g");
-    cleanedVerb = cleanedVerb.replace(regex, "");
+    const invalidChars = new Set(punct);
+    cleanedVerb = Array.from(cleanedVerb)
+      .filter((char) => !invalidChars.has(char))
+      .join("");
   }
 
   if (!allVerbJson) {

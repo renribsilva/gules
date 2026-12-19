@@ -4,7 +4,16 @@ import { getModelsData } from "./getModelsData";
 
 type JsonData = Record<string, any>;
 
-const resultCache = new Map<string, ReturnType<typeof findTermRule>>();
+const resultCache = new WeakMap<
+  object,
+  WeakMap<
+    object,
+    WeakMap<
+      string[],
+      Map<string, ReturnType<typeof findTermRule>>
+    >
+  >
+>();
 
 function mapTypesToStrings(types: any) {
   const typeDescriptions: Record<number, string> = {
@@ -31,9 +40,30 @@ export function getTermData(
   models: JsonData,
   groupedModels: JsonData,
 ) {
+  let allVerbsCache = resultCache.get(rulesByTerm);
+
+  if (!allVerbsCache) {
+    allVerbsCache = new WeakMap();
+    resultCache.set(rulesByTerm, allVerbsCache);
+  }
+
+  let afixosCache = allVerbsCache.get(allVerbs);
+
+  if (!afixosCache) {
+    afixosCache = new WeakMap();
+    allVerbsCache.set(allVerbs, afixosCache);
+  }
+
+  let contextCache = afixosCache.get(afixos);
+
+  if (!contextCache) {
+    contextCache = new Map();
+    afixosCache.set(afixos, contextCache);
+  }
+
   const cacheKey = `${verb}|${P}|${M}|${type}`;
 
-  let result = resultCache.get(cacheKey);
+  let result = contextCache.get(cacheKey);
 
   if (!result) {
     result = findTermRule(
@@ -46,7 +76,7 @@ export function getTermData(
       afixos,
     );
 
-    resultCache.set(cacheKey, result);
+    contextCache.set(cacheKey, result);
   }
 
   const validTypes = [1, 2];
