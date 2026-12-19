@@ -1,0 +1,52 @@
+{
+  "name": "gules",
+  "version": "1.0.0",
+  "description": "Motor de conjugação verbal da língua portuguesa.",
+  "license": "GPL-2.0-only",
+  "author": "Renato Ribeiro",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/renribsilva/gules.git"
+  },
+  "homepage": "https://github.com/renribsilva/gules#readme",
+  "bugs": {
+    "url": "https://github.com/renribsilva/gules/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsc --noEmit",
+    "typecheck:tests": "tsc --noEmit -p tsconfig.test.json",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "portuguese",
+    "conjugation",
+    "verbs",
+    "linguistics"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsdown": "^0.23.11",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}
