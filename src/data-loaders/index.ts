@@ -42,3 +42,30 @@ export const loadGroupedModels = createLoader(
 export const loadAfixos = createLoader(
   () => import("../data/afixos.json"),
 );
+
+export async function getOfflineData() {
+  const [
+    allVerbs,
+    rulesByTerm,
+    rulesForReg,
+    models,
+    groupedModels,
+    afixos,
+  ] = await Promise.all([
+    loadAllVerbs(),
+    loadRulesByTerm(),
+    loadRulesForReg(),
+    loadModels(),
+    loadGroupedModels(),
+    loadAfixos(),
+  ]);
+
+  return {
+    allVerbs,
+    rulesByTerm,
+    rulesForReg,
+    models,
+    groupedModels,
+    afixos,
+  };
+}
