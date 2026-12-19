@@ -23,7 +23,7 @@ const newVerbsPath = path.join(listsDir, "newVerbs.txt");
 
 // USE CUSTOMVERBS PARA EXECUTAR O SCRIPT DE FORMA SELETIVA
 const useCustomVerbs = true;
-const batchObject = ["lular"];
+const batchObject = ["gatunhar"];
 
 async function editAllVerbsJson() {
   try {
@@ -181,15 +181,22 @@ async function editAllVerbsJson() {
       existingVerbs: Record<string, AllVerbsEntry>,
     ) => {
       const acc: Record<string, AllVerbsEntry> = { ...existingVerbs };
+
+      // Remove as entradas anteriores dos verbos que serão reprocessados.
+      // As demais entradas permanecem intactas.
+      for (const verb of verbs) {
+        delete acc[ni(verb)];
+      }
+
       const BATCH_SIZE = 10;
       const startTime = Date.now();
-      const cache = new Map<string, Awaited<ReturnType<typeof conjugateVerb>>["propOfVerb"]>();
+
+      const cache = new Map<
+        string,
+        Awaited<ReturnType<typeof conjugateVerb>>["propOfVerb"]
+      >();
 
       const processBatch = async (batch: string[], startIndex: number) => {
-        if (useCustomVerbs) {
-          batch = batchObject;
-        }
-
         const batchPromises = batch.map(async (verb) => {
           const normalized = ni(verb);
 
@@ -265,7 +272,15 @@ async function editAllVerbsJson() {
       return acc;
     };
 
-    const result = await processVerbsAsync(finalVerbs, currentVerbs);
+    const verbsToProcess = useCustomVerbs ? batchObject : finalVerbs;
+
+    console.log(
+      useCustomVerbs
+        ? `Processamento seletivo: ${verbsToProcess.length} verbo(s).`
+        : `Processamento completo: ${verbsToProcess.length} verbos.`,
+    );
+
+    const result = await processVerbsAsync(verbsToProcess, currentVerbs);
 
     // Remove entradas que não fazem parte de finalVerbs.
     // const removedVerbs = Object.keys(currentVerbs).filter(
@@ -293,7 +308,7 @@ async function editAllVerbsJson() {
     );
 
     console.log("Atualizando a quantidade de verbos...");
-    console.log(`- quantidade final de verbos: ${finalVerbs.length}`);
+    console.log(`- quantidade de verbos processados: ${verbsToProcess.length}`);
 
     const ar = Object.keys(result).filter((key) => key.endsWith("ar")).length;
     console.log(`-- terminados em 'ar': ${ar}`);

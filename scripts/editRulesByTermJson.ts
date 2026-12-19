@@ -56,7 +56,7 @@ const modelsPath = path.join(process.cwd(), "src", "data", "models.json");
 
 // SUBSTITUA NULL POR UMA TERMINAÇÃO VERBAL
 // ESPECÍFICA PARA EXECUTAR O SCRIPT SELETIVAMENTE
-const specificMainKeyObject = "ular";
+const specificMainKeyObject = "izer";
 
 async function editRulesByTerm() {
   async function X(verb: string) {

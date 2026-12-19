@@ -38,15 +38,10 @@ export async function processVerb(
   }
 
   const normalizedallVerbJson = getNormalizedJsonKeys(allVerbJson);
+
   const originalVerb = findOriginalVerb(
     normalizedallVerbJson,
     cleanedVerb,
-  );
-
-  const variations = findVariations(
-    cleanedVerb,
-    allVerbJson,
-    afixos,
   );
 
   if (originalVerb && originalVerb in normalizedallVerbJson) {
@@ -67,11 +62,26 @@ export async function processVerb(
             ? [originalVerb, ...similarWords]
             : null,
         punct,
-        variations,
+        variations: {
+          hasVariations: false,
+          forcedVerb: false,
+          processedInput: null,
+          originalInput: null,
+          prefixFounded: false,
+          matchingAfixo: null,
+          conector: null,
+          status: "",
+        },
       },
       variationVerb: null,
     };
   }
+
+  const variations = findVariations(
+    cleanedVerb,
+    allVerbJson,
+    afixos,
+  );
 
   if (variations.processedInput) {
     const similarWords = findSimilarWords(

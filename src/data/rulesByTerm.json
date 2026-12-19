@@ -34811,7 +34811,7 @@
   },
   "izer": {
     "...": {
-      "type": [2],
+      "type": [1],
       "note": {
         "plain": [],
         "ref": {}
@@ -34820,23 +34820,9 @@
       "canonical1": {},
       "test": [false],
       "verbs": {
-        "total": 13,
-        "models": [72],
-        "entries": {
-          "antedizer": [72],
-          "bem-dizer": [72],
-          "bendizer": [72],
-          "condizer": [72],
-          "contradizer": [72],
-          "desdizer": [72],
-          "entredizer": [72],
-          "interdizer": [72],
-          "malcondizer": [],
-          "maldizer": [72],
-          "predizer": [72],
-          "prodizer": [72],
-          "redizer": [72]
-        }
+        "total": 0,
+        "models": [],
+        "entries": {}
       }
     },
     "dizer": {
@@ -34907,6 +34893,140 @@
         }
       }
     },
+    "condizer": {
+      "type": [2, 4],
+      "note": {
+        "plain": [],
+        "ref": {}
+      },
+      "abundance1": {
+        "vt": {
+          "": {
+            "im1": ["p2"]
+          }
+        }
+      },
+      "canonical1": {
+        "rad": {
+          "condig": {
+            "pr_ind": ["p1"],
+            "pr_sub": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "im1": ["p3", "p4", "p6"],
+            "im2": ["p2", "p3", "p4", "p5", "p6"]
+          },
+          "condiss": {
+            "pt1_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "pt3_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "pt_sub": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "fut_sub": ["p1", "p2", "p3", "p4", "p5", "p6"]
+          },
+          "condi": {
+            "ft1_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "ft2_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "pa": ["n"]
+          }
+        },
+        "vt": {
+          "": {
+            "pr_ind": ["p3"],
+            "ft1_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "ft2_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "pa": ["n"]
+          },
+          "é": {
+            "pt3_ind": ["p4", "p5"],
+            "pt_sub": ["p4", "p5"]
+          }
+        },
+        "mt": {
+          "to": {
+            "pa": ["n"]
+          }
+        },
+        "np": {
+          "e": {
+            "pt1_ind": ["p1"]
+          },
+          "": {
+            "pt1_ind": ["p3"]
+          }
+        }
+      },
+      "test": [false],
+      "verbs": {
+        "total": 1,
+        "models": [72],
+        "entries": {
+          "condizer": [72]
+        }
+      }
+    },
+    "malcondizer": {
+      "type": [4],
+      "note": {
+        "plain": [],
+        "ref": {}
+      },
+      "abundance1": {
+        "vt": {
+          "": {
+            "im1": ["p2"]
+          }
+        }
+      },
+      "canonical1": {
+        "rad": {
+          "malcondig": {
+            "pr_ind": ["p1"],
+            "pr_sub": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "im1": ["p3", "p4", "p6"],
+            "im2": ["p2", "p3", "p4", "p5", "p6"]
+          },
+          "malcondiss": {
+            "pt1_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "pt3_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "pt_sub": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "fut_sub": ["p1", "p2", "p3", "p4", "p5", "p6"]
+          },
+          "malcondi": {
+            "ft1_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "ft2_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "pa": ["n"]
+          }
+        },
+        "vt": {
+          "": {
+            "pr_ind": ["p3"],
+            "ft1_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "ft2_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "pa": ["n"]
+          },
+          "é": {
+            "pt3_ind": ["p4", "p5"],
+            "pt_sub": ["p4", "p5"]
+          }
+        },
+        "mt": {
+          "to": {
+            "pa": ["n"]
+          }
+        },
+        "np": {
+          "e": {
+            "pt1_ind": ["p1"]
+          },
+          "": {
+            "pt1_ind": ["p3"]
+          }
+        }
+      },
+      "test": [false],
+      "verbs": {
+        "total": 0,
+        "models": [],
+        "entries": {}
+      }
+    },
     "...dizer": {
       "type": [2, 4],
       "note": {
@@ -34914,7 +35034,7 @@
         "ref": {}
       },
       "abundance1": {
-        "VT": {
+        "vt": {
           "": {
             "im1": ["p2"]
           }
@@ -34922,19 +35042,19 @@
       },
       "canonical1": {
         "RAD": {
-          "dig": {
+          "dig3": {
             "pr_ind": ["p1"],
             "pr_sub": ["p1", "p2", "p3", "p4", "p5", "p6"],
             "im1": ["p3", "p4", "p6"],
             "im2": ["p2", "p3", "p4", "p5", "p6"]
           },
-          "diss": {
+          "diss3": {
             "pt1_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
             "pt3_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
             "pt_sub": ["p1", "p2", "p3", "p4", "p5", "p6"],
             "fut_sub": ["p1", "p2", "p3", "p4", "p5", "p6"]
           },
-          "di": {
+          "di3": {
             "ft1_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
             "ft2_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
             "pa": ["n"]
@@ -34968,10 +35088,20 @@
       },
       "test": [false],
       "verbs": {
-        "total": 1,
+        "total": 11,
         "models": [72],
         "entries": {
-          "dizer": [72]
+          "antedizer": [72],
+          "bem-dizer": [72],
+          "bendizer": [72],
+          "contradizer": [72],
+          "desdizer": [72],
+          "entredizer": [72],
+          "interdizer": [72],
+          "maldizer": [72],
+          "predizer": [72],
+          "prodizer": [72],
+          "redizer": [72]
         }
       }
     }
