@@ -1,4 +1,8 @@
-import { loadAllVerbs, loadAfixos } from "../data-loaders";
+import {
+  loadAllVerbs,
+  loadAfixos,
+  type OfflineData,
+} from "../data-loaders";
 import { ni } from "./normalizeVerb";
 import {
   extractPunctuation,
@@ -11,11 +15,11 @@ import { VerbProcessResult } from "../types/types";
 
 export async function processVerb(
   verb: string,
+  data?: OfflineData,
 ): Promise<VerbProcessResult> {
-  const [allVerbJson, afixos] = await Promise.all([
-    loadAllVerbs(),
-    loadAfixos(),
-  ]);
+  const [allVerbJson, afixos] = data
+    ? [data.allVerbs, data.afixos]
+    : await Promise.all([loadAllVerbs(), loadAfixos()]);
 
   const normalizedVerb = ni(verb);
   const { punct } = extractPunctuation(normalizedVerb);

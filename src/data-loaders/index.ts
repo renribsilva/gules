@@ -69,3 +69,5 @@ export async function getOfflineData() {
     afixos,
   };
 }
+
+export type OfflineData = Awaited<ReturnType<typeof getOfflineData>>;

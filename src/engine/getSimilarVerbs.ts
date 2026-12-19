@@ -1,4 +1,4 @@
-import { loadAllVerbs } from "../data-loaders";
+import { loadAllVerbs, type OfflineData } from "../data-loaders";
 import { ni } from "./normalizeVerb";
 
 function levenshtein(a: string, b: string): number {
@@ -60,13 +60,14 @@ function combinedSimilarity(a: string, b: string): number {
 
 export async function getSimilarVerbs(
   verb: string,
+  data?: OfflineData,
 ): Promise<string[]> {
-  const data = await loadAllVerbs();
+  const allVerbs = data ? data.allVerbs : await loadAllVerbs();
   const normalizedVerb = ni(verb);
   const similarVerbs: { value: string; score: number }[] = [];
 
-  for (const key in data) {
-    const values = data[key];
+  for (const key in allVerbs) {
+    const values = allVerbs[key];
     const normalizedKey = ni(key);
 
     if (normalizedKey !== normalizedVerb) {

@@ -1,32 +1,24 @@
 import {
-  loadAllVerbs,
-  loadRulesByTerm,
-  loadRulesForReg,
-  loadModels,
-  loadGroupedModels,
-  loadAfixos,
+  getOfflineData,
+  type OfflineData,
 } from "../data-loaders";
 import { ni, nw } from "./normalizeVerb";
 import { structureOfVerb } from "./structureOfVerb";
 import { getTermData } from "./getTermData";
 import { VerbProps } from "../types/types";
 
-export async function conjugateVerb(verb: string) {
-  const [
-    allVerbsJson,
+export async function conjugateVerb(
+  verb: string,
+  data?: OfflineData,
+) {
+  const {
+    allVerbs: allVerbsJson,
     rulesByTerm,
-    regular,
+    rulesForReg: regular,
     models,
     groupedModels,
     afixos,
-  ] = await Promise.all([
-    loadAllVerbs(),
-    loadRulesByTerm(),
-    loadRulesForReg(),
-    loadModels(),
-    loadGroupedModels(),
-    loadAfixos(),
-  ]);
+  } = data ?? await getOfflineData();
 
   const r = nw(ni(verb)).slice(0, -2);
   let R = "";
