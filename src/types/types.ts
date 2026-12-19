@@ -63,6 +63,7 @@ export type ValidPrefixResult = {
   originalInput: string | null;
   prefixFounded: boolean;
   matchingAfixo: string | null;
+  originalAfixo: string | null;
   conector: string | null;
   status: string;
 };

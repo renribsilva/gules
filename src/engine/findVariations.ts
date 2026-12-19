@@ -56,6 +56,34 @@ function getContext(
   return context;
 }
 
+function findOriginalAfixo(
+  originalInput: string,
+  matchingAfixo: string,
+): string {
+  const targetLength = Array.from(ni(matchingAfixo)).length;
+
+  if (targetLength === 0) {
+    return matchingAfixo;
+  }
+
+  const originalCharacters = Array.from(originalInput);
+  const originalAfixo: string[] = [];
+
+  for (const char of originalCharacters) {
+    if (char === "-") {
+      continue;
+    }
+
+    originalAfixo.push(char);
+
+    if (originalAfixo.length === targetLength) {
+      return originalAfixo.join("");
+    }
+  }
+
+  return matchingAfixo;
+}
+
 export default function findVariations(
   input: string,
   allVerbs: AllVerbs,
@@ -85,13 +113,14 @@ export default function findVariations(
 
   if (matchingAfixos.length === 0) {
     if (allVerbsSet.has(verb)) {
-      const result = {
+      const result: ValidPrefixResult = {
         hasVariations: false,
         forcedVerb: false,
         processedInput: verb,
         originalInput,
         prefixFounded: false,
         matchingAfixo: null,
+        originalAfixo: null,
         conector: null,
         status: "1: PREFIX = NO, FORCED = NO",
       };
@@ -103,13 +132,14 @@ export default function findVariations(
     const variation = tryVariations(verb, variationsIndex);
 
     if (variation && allVerbsSet.has(variation)) {
-      const result = {
+      const result: ValidPrefixResult = {
         hasVariations: true,
         forcedVerb: true,
         processedInput: variation,
         originalInput,
         prefixFounded: false,
         matchingAfixo: null,
+        originalAfixo: null,
         conector: null,
         status: "2: PREFIX = NO, FORCED = YES",
       };
@@ -125,14 +155,20 @@ export default function findVariations(
       let conector: string | null = null;
       let variation: string | null = null;
 
+      const originalAfixo = findOriginalAfixo(
+        originalInput,
+        matchingAfixo,
+      );
+
       if (allVerbsSet.has(restOfVerb)) {
-        const result = {
+        const result: ValidPrefixResult = {
           hasVariations: true,
           forcedVerb: false,
           processedInput: restOfVerb,
           originalInput,
           prefixFounded: true,
           matchingAfixo,
+          originalAfixo,
           conector,
           status: "3: PREFIX = YES, FORCED = NO",
         };
@@ -144,13 +180,14 @@ export default function findVariations(
       variation = tryVariations(restOfVerb, variationsIndex);
 
       if (variation && allVerbsSet.has(variation)) {
-        const result = {
+        const result: ValidPrefixResult = {
           hasVariations: true,
           forcedVerb: true,
           processedInput: variation,
           originalInput,
           prefixFounded: true,
           matchingAfixo,
+          originalAfixo,
           conector,
           status: "4: PREFIX = YES, FORCED = YES",
         };
@@ -159,7 +196,7 @@ export default function findVariations(
         return result;
       }
 
-      let restOfVerbTest;
+      let restOfVerbTest: string;
 
       if (/^([rs])\1/.test(restOfVerb)) {
         conector = restOfVerb[0];
@@ -211,13 +248,14 @@ export default function findVariations(
       }
 
       if (allVerbsSet.has(restOfVerb)) {
-        const result = {
+        const result: ValidPrefixResult = {
           hasVariations: true,
           forcedVerb: false,
           processedInput: restOfVerb,
           originalInput,
           prefixFounded: true,
           matchingAfixo,
+          originalAfixo,
           conector,
           status: "5: PREFIX = YES, FORCED = NO",
         };
@@ -229,13 +267,14 @@ export default function findVariations(
       variation = tryVariations(restOfVerb, variationsIndex);
 
       if (variation && allVerbsSet.has(variation)) {
-        const result = {
+        const result: ValidPrefixResult = {
           hasVariations: true,
           forcedVerb: true,
           processedInput: variation,
           originalInput,
           prefixFounded: true,
           matchingAfixo,
+          originalAfixo,
           conector,
           status: "6: PREFIX = YES, FORCED = YES",
         };
@@ -247,13 +286,14 @@ export default function findVariations(
   }
 
   if (allVerbsSet.has(verb)) {
-    const result = {
+    const result: ValidPrefixResult = {
       hasVariations: false,
       forcedVerb: false,
       processedInput: verb,
       originalInput,
       prefixFounded: false,
       matchingAfixo: null,
+      originalAfixo: null,
       conector: null,
       status: "7: PREFIX = NO, FORCED = NO",
     };
@@ -265,13 +305,14 @@ export default function findVariations(
   const variation = tryVariations(verb, variationsIndex);
 
   if (variation) {
-    const result = {
+    const result: ValidPrefixResult = {
       hasVariations: true,
       forcedVerb: true,
       processedInput: variation,
       originalInput,
       prefixFounded: false,
       matchingAfixo: null,
+      originalAfixo: null,
       conector: null,
       status: "8: PREFIX = NO, VARIATION = YES",
     };
@@ -287,6 +328,7 @@ export default function findVariations(
     originalInput: null,
     prefixFounded: false,
     matchingAfixo: null,
+    originalAfixo: null,
     conector: null,
     status: "DEFAULT CASE",
   };

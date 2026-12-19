@@ -69,6 +69,7 @@ export async function processVerb(
           originalInput: null,
           prefixFounded: false,
           matchingAfixo: null,
+          originalAfixo: null,
           conector: null,
           status: "",
         },
