@@ -22390,7 +22390,7 @@
     "...": {
       "type": [1],
       "note": {
-        "plain": ["Exceto 'intervir', que é conjugado como 'vir', todos os verbos terminados em 'ervir' tem -irvo na 1ª pessoa do singular do Presente do Indicativo e flexões correlacionadas¹."],
+        "plain": ["Exceto 'intervir', que é conjugado como 'provir', todos os verbos terminados em 'ervir' tem -irvo na 1ª pessoa do singular do Presente do Indicativo e flexões correlacionadas¹."],
         "ref": {
           "1": ["Salum MEL. Morfologia do verbo português em obras de referência [tese]. São Paulo: , Faculdade de Filosofia, Letras e Ciências Humanas; 2007."
           ]
@@ -22421,7 +22421,7 @@
     "intervir": {
       "type": [2],
       "note": {
-        "plain": ["Exceto 'intervir', que é conjugado como 'vir', todos os verbos terminados em 'ervir' tem -irvo na 1ª pessoa do singular do Presente do Indicativo e flexões correlacionadas¹."],
+        "plain": ["Exceto 'intervir', que é conjugado como 'provir', todos os verbos terminados em 'ervir' tem -irvo na 1ª pessoa do singular do Presente do Indicativo e flexões correlacionadas¹."],
         "ref": {
           "1": ["Salum MEL. Morfologia do verbo português em obras de referência [tese]. São Paulo: , Faculdade de Filosofia, Letras e Ciências Humanas; 2007."
           ]
@@ -22445,6 +22445,10 @@
           },
           "ê": {
             "pr_ind": ["p6"]
+          },
+          "é": {
+            "pr_ind": ["p2", "p3"],
+            "im1": ["p2"]
           }
         },
         "MT": {
@@ -22523,7 +22527,7 @@
     "...intervir": {
       "type": [2],
       "note": {
-        "plain": ["Exceto 'intervir', que é conjugado como 'vir', todos os verbos terminados em 'ervir' tem -irvo na 1ª pessoa do singular do Presente do Indicativo e flexões correlacionadas¹."],
+        "plain": ["Exceto 'intervir', que é conjugado como 'provir', todos os verbos terminados em 'ervir' tem -irvo na 1ª pessoa do singular do Presente do Indicativo e flexões correlacionadas¹."],
         "ref": {
           "1": ["Salum MEL. Morfologia do verbo português em obras de referência [tese]. São Paulo: , Faculdade de Filosofia, Letras e Ciências Humanas; 2007."
           ]
@@ -22547,6 +22551,10 @@
           },
           "ê": {
             "pr_ind": ["p6"]
+          },
+          "é": {
+            "pr_ind": ["p2", "p3"],
+            "im1": ["p2"]
           }
         },
         "MT": {
@@ -34832,6 +34840,74 @@
       }
     },
     "dizer": {
+      "type": [2, 4],
+      "note": {
+        "plain": [],
+        "ref": {}
+      },
+      "abundance1": {
+        "VT": {
+          "": {
+            "im1": ["p2"]
+          }
+        }
+      },
+      "canonical1": {
+        "RAD": {
+          "dig": {
+            "pr_ind": ["p1"],
+            "pr_sub": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "im1": ["p3", "p4", "p6"],
+            "im2": ["p2", "p3", "p4", "p5", "p6"]
+          },
+          "diss": {
+            "pt1_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "pt3_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "pt_sub": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "fut_sub": ["p1", "p2", "p3", "p4", "p5", "p6"]
+          },
+          "di": {
+            "ft1_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "ft2_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "pa": ["n"]
+          }
+        },
+        "VT": {
+          "": {
+            "pr_ind": ["p3"],
+            "ft1_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "ft2_ind": ["p1", "p2", "p3", "p4", "p5", "p6"],
+            "pa": ["n"]
+          },
+          "é": {
+            "pt3_ind": ["p4", "p5"],
+            "pt_sub": ["p4", "p5"]
+          }
+        },
+        "MT": {
+          "to": {
+            "pa": ["n"]
+          }
+        },
+        "NP": {
+          "e": {
+            "pt1_ind": ["p1"]
+          },
+          "": {
+            "pt1_ind": ["p3"]
+          }
+        }
+      },
+      "test": [false],
+      "verbs": {
+        "total": 1,
+        "models": [72],
+        "entries": {
+          "dizer": [72]
+        }
+      }
+    },
+    "...dizer": {
       "type": [2, 4],
       "note": {
         "plain": [],

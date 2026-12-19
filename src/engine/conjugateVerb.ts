@@ -21,7 +21,6 @@ export async function conjugateVerb(
   } = data ?? await getOfflineData();
 
   const r = nw(ni(verb)).slice(0, -2);
-  let R = "";
   const str = structureOfVerb(verb);
   const NOT_FOUND = "N/A";
 
@@ -100,24 +99,21 @@ export async function conjugateVerb(
     const MTcontent = MTData.result.results[canonical].rule;
     const NPcontent = NPData.result.results[canonical].rule;
 
-    if (
+    const R =
       Rcontent !== null &&
-      typeof Rcontent === "string" &&
-      Rcontent
-    ) {
-      const sliceLength: number =
-        nw(Rcontent)
-          .match(/\d+/g)
-          ?.map((num) => parseInt(num, 10))?.[0] || 0;
+        typeof Rcontent === "string" &&
+        Rcontent
+        ? (() => {
+          const sliceLength =
+            Number(nw(Rcontent).match(/\d+/)?.[0] ?? 0);
 
-      const ralt = nw(Rcontent)
-        .replace("...", "")
-        .replace(/\d+/g, "");
+          const ralt = nw(Rcontent)
+            .replace("...", "")
+            .replace(/\d+/g, "");
 
-      const originalR = r;
-      R = nw(originalR.slice(0, -sliceLength) + ralt);
-    }
-
+          return nw(r.slice(0, -sliceLength) + ralt);
+        })()
+        : r;
 
     const verbRules = (regular as Record<string, any>)[M]?.[str];
 
@@ -185,23 +181,21 @@ export async function conjugateVerb(
     const MTcontent = MTData.result.results[abundance].rule;
     const NPcontent = NPData.result.results[abundance].rule;
 
-    if (
+    const R =
       Rcontent !== null &&
-      typeof Rcontent === "string" &&
-      Rcontent
-    ) {
-      const sliceLength: number =
-        nw(Rcontent)
-          .match(/\d+/g)
-          ?.map((num) => parseInt(num, 10))?.[0] || 0;
+        typeof Rcontent === "string" &&
+        Rcontent
+        ? (() => {
+          const sliceLength =
+            Number(nw(Rcontent).match(/\d+/)?.[0] ?? 0);
 
-      const ralt = nw(Rcontent)
-        .replace("...", "")
-        .replace(/\d+/g, "");
+          const ralt = nw(Rcontent)
+            .replace("...", "")
+            .replace(/\d+/g, "");
 
-      const originalR = r;
-      R = nw(originalR.slice(0, -sliceLength) + ralt);
-    }
+          return nw(r.slice(0, -sliceLength) + ralt);
+        })()
+        : r;
 
     const verbRules = (regular as Record<string, any>)[M]?.[str];
 
@@ -302,9 +296,13 @@ export async function conjugateVerb(
     };
   };
 
+  const verbData = Object.hasOwn(allVerbsJson, verb)
+    ? allVerbsJson[verb]
+    : null;
+
   let conj: Record<string, unknown>;
 
-  if (!allVerbsJson[verb]) {
+  if (!verbData) {
     conj = {
       model: null,
       only_reflexive: null,
@@ -314,9 +312,9 @@ export async function conjugateVerb(
     };
   } else {
     conj = {
-      model: allVerbsJson[verb].model,
-      only_reflexive: allVerbsJson[verb].only_reflexive,
-      multiple_conj: allVerbsJson[verb].multiple_conj,
+      model: verbData.model,
+      only_reflexive: verbData.only_reflexive,
+      multiple_conj: verbData.multiple_conj,
 
       canonical1: {
         gd: N("gd", "canonical1"),
@@ -335,22 +333,24 @@ export async function conjugateVerb(
         im2: W("im2", "---", "canonical1"),
       },
 
-      canonical2: {
-        gd: N("gd", "canonical2"),
-        pa: N("pa", "canonical2"),
-        pr_ind: W("pr_ind", null, "canonical2"),
-        pt1_ind: W("pt1_ind", null, "canonical2"),
-        pt2_ind: W("pt2_ind", null, "canonical2"),
-        pt3_ind: W("pt3_ind", null, "canonical2"),
-        ft1_ind: W("ft1_ind", null, "canonical2"),
-        ft2_ind: W("ft2_ind", null, "canonical2"),
-        pr_sub: W("pr_sub", null, "canonical2"),
-        pt_sub: W("pt_sub", null, "canonical2"),
-        fut_sub: W("fut_sub", null, "canonical2"),
-        inf: W("inf", null, "canonical2"),
-        im1: W("im1", "---", "canonical2"),
-        im2: W("im2", "---", "canonical2"),
-      },
+      canonical2: verbData.multiple_conj?.some(Boolean)
+        ? {
+          gd: N("gd", "canonical2"),
+          pa: N("pa", "canonical2"),
+          pr_ind: W("pr_ind", null, "canonical2"),
+          pt1_ind: W("pt1_ind", null, "canonical2"),
+          pt2_ind: W("pt2_ind", null, "canonical2"),
+          pt3_ind: W("pt3_ind", null, "canonical2"),
+          ft1_ind: W("ft1_ind", null, "canonical2"),
+          ft2_ind: W("ft2_ind", null, "canonical2"),
+          pr_sub: W("pr_sub", null, "canonical2"),
+          pt_sub: W("pt_sub", null, "canonical2"),
+          fut_sub: W("fut_sub", null, "canonical2"),
+          inf: W("inf", null, "canonical2"),
+          im1: W("im1", "---", "canonical2"),
+          im2: W("im2", "---", "canonical2"),
+        }
+        : null,
     };
   }
 

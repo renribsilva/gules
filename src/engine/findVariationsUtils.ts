@@ -1,26 +1,37 @@
-import { ni } from "./normalizeVerb";
+export function normalizeCedilla(verb: string): string {
+  return verb.replace(/ç/g, "c");
+}
 
 export default function tryVariations(
   verb: string,
-  index: number,
-  normalizedVerbs: Set<string>,
+  variationsIndex: Map<string, string[]>,
 ): string | null {
-  if (index >= verb.length) return null;
+  const candidates = variationsIndex.get(normalizeCedilla(verb));
 
-  if (verb === "") return null;
+  if (!candidates) return null;
 
-  const foundKey = Array.from(normalizedVerbs).find((key) => ni(key) === verb);
-  if (foundKey) return foundKey;
+  let bestCandidate: string | null = null;
 
-  if (verb[index] === "c") {
-    const modifiedVerb = verb.slice(0, index) + "ç" + verb.slice(index + 1);
-    const result = tryVariations(modifiedVerb, index + 1, normalizedVerbs);
-    if (result) return result;
-  } else if (verb[index] === "ç") {
-    const modifiedVerb = verb.slice(0, index) + "c" + verb.slice(index + 1);
-    const result = tryVariations(modifiedVerb, index + 1, normalizedVerbs);
-    if (result) return result;
+  for (const candidate of candidates) {
+    if (candidate === verb) return candidate;
+
+    if (!bestCandidate) {
+      bestCandidate = candidate;
+      continue;
+    }
+
+    for (let i = 0; i < verb.length; i++) {
+      if (candidate[i] === bestCandidate[i]) continue;
+
+      const candidateChanged = candidate[i] !== verb[i];
+
+      if (candidateChanged) {
+        bestCandidate = candidate;
+      }
+
+      break;
+    }
   }
 
-  return tryVariations(verb, index + 1, normalizedVerbs);
+  return bestCandidate;
 }

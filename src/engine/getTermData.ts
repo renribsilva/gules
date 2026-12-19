@@ -109,7 +109,7 @@ export function getTermData(
     model: null,
   };
 
-  if (result.types.some((type: number) => validTypes.includes(type))) {
+  if (result.types?.some((type: number) => validTypes.includes(type))) {
     verbProps = {
       hasTargetCanonical1: result.results.canonical1.hasTarget,
       hasTargetCanonical2: result.results.canonical2.hasTarget,

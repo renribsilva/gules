@@ -7,29 +7,50 @@ type AllVerbs = Record<string, unknown>;
 type VariationContext = {
   cache: Map<string, ValidPrefixResult>;
   allVerbsSet: Set<string>;
-  normalizedVerbs: Set<string>;
+  variationsIndex: Map<string, string[]>;
   normalizedAfixos: string[];
 };
 
-const contexts = new WeakMap<AllVerbs, VariationContext>();
+const contexts = new WeakMap<
+  AllVerbs,
+  WeakMap<string[], VariationContext>
+>();
 
 function getContext(
   allVerbs: AllVerbs,
   afixos: string[],
 ): VariationContext {
-  let context = contexts.get(allVerbs);
+  let afixosContexts = contexts.get(allVerbs);
+
+  if (!afixosContexts) {
+    afixosContexts = new WeakMap();
+    contexts.set(allVerbs, afixosContexts);
+  }
+
+  let context = afixosContexts.get(afixos);
 
   if (!context) {
     context = {
       cache: new Map(),
       allVerbsSet: new Set(Object.keys(allVerbs)),
-      normalizedVerbs: new Set(
-        Object.keys(allVerbs).map((verb) => ni(verb) || ""),
-      ),
+      variationsIndex: Object.keys(allVerbs).reduce((index, verb) => {
+        const normalized = ni(verb) || "";
+        const key = normalized.replace(/ç/g, "c");
+
+        const candidates = index.get(key);
+
+        if (candidates) {
+          candidates.push(normalized);
+        } else {
+          index.set(key, [normalized]);
+        }
+
+        return index;
+      }, new Map<string, string[]>()),
       normalizedAfixos: afixos.map(nw),
     };
 
-    contexts.set(allVerbs, context);
+    afixosContexts.set(afixos, context);
   }
 
   return context;
@@ -43,7 +64,7 @@ export default function findVariations(
   const {
     cache,
     allVerbsSet,
-    normalizedVerbs,
+    variationsIndex,
     normalizedAfixos,
   } = getContext(allVerbs, afixos);
 
@@ -79,7 +100,7 @@ export default function findVariations(
       return result;
     }
 
-    const variation = tryVariations(verb, 0, normalizedVerbs);
+    const variation = tryVariations(verb, variationsIndex);
 
     if (variation && allVerbsSet.has(variation)) {
       const result = {
@@ -120,7 +141,7 @@ export default function findVariations(
         return result;
       }
 
-      variation = tryVariations(restOfVerb, 0, normalizedVerbs);
+      variation = tryVariations(restOfVerb, variationsIndex);
 
       if (variation && allVerbsSet.has(variation)) {
         const result = {
@@ -143,7 +164,7 @@ export default function findVariations(
       if (/^([rs])\1/.test(restOfVerb)) {
         conector = restOfVerb[0];
         restOfVerbTest = restOfVerb.slice(1);
-        variation = tryVariations(restOfVerbTest, 0, normalizedVerbs);
+        variation = tryVariations(restOfVerbTest, variationsIndex);
 
         if (
           allVerbsSet.has(restOfVerbTest) ||
@@ -154,7 +175,7 @@ export default function findVariations(
       } else if (/^m[pb]/.test(restOfVerb)) {
         conector = "m";
         restOfVerbTest = restOfVerb.slice(1);
-        variation = tryVariations(restOfVerbTest, 0, normalizedVerbs);
+        variation = tryVariations(restOfVerbTest, variationsIndex);
 
         if (
           allVerbsSet.has(restOfVerbTest) ||
@@ -165,7 +186,7 @@ export default function findVariations(
       } else if (/^x[aeiouáéíóúãõâêîôû]/.test(restOfVerb)) {
         conector = "x";
         restOfVerbTest = restOfVerb.slice(1);
-        variation = tryVariations(restOfVerbTest, 0, normalizedVerbs);
+        variation = tryVariations(restOfVerbTest, variationsIndex);
 
         if (
           allVerbsSet.has(restOfVerbTest) ||
@@ -179,7 +200,7 @@ export default function findVariations(
       ) {
         const vogalFinal = matchingAfixo.slice(-1);
         restOfVerbTest = vogalFinal + restOfVerb;
-        variation = tryVariations(restOfVerbTest, 0, normalizedVerbs);
+        variation = tryVariations(restOfVerbTest, variationsIndex);
 
         if (
           (allVerbsSet.has(restOfVerbTest) && restOfVerbTest !== verb) ||
@@ -205,7 +226,7 @@ export default function findVariations(
         return result;
       }
 
-      variation = tryVariations(restOfVerb, 0, normalizedVerbs);
+      variation = tryVariations(restOfVerb, variationsIndex);
 
       if (variation && allVerbsSet.has(variation)) {
         const result = {
@@ -241,7 +262,7 @@ export default function findVariations(
     return result;
   }
 
-  const variation = tryVariations(verb, 0, normalizedVerbs);
+  const variation = tryVariations(verb, variationsIndex);
 
   if (variation) {
     const result = {
