@@ -10,53 +10,77 @@ O Gules fornece recursos para conjugação de verbos, processamento e identifica
 npm install gules
 ```
 
+O pacote é ESM e requer Node 20 ou superior.
+
 ## Uso
 
-O Gules é um pacote ESM. A conjugação acontece em **dois passos, sempre nesta ordem**:
-
-1. `processVerb(entrada)` identifica o verbo.
-2. `conjugateVerb(chave)` conjuga, e a `chave` é `variations.processedInput`.
+`resolveVerb` identifica o verbo digitado e já devolve a conjugação, em uma única chamada.
 
 ```ts
-import { processVerb, conjugateVerb, getOfflineData } from "gules";
+import { resolveVerb, getOfflineData } from "gules";
 
 const data = await getOfflineData(); // opcional: carrega os dados uma única vez
 
-const resultado = await processVerb("pôr", data);
-const encontrado = resultado.originalVerb ?? resultado.variationVerb;
+const resultado = await resolveVerb("pre-adaptar", data);
 
-if (encontrado) {
-  const chave = encontrado.variations.processedInput; // "por"
-  const conjugacao = await conjugateVerb(chave!, data);
+if (resultado.conjugation) {
+  const { canonical1 } = resultado.conjugation.conjugations;
 
-  conjugacao.conjugations.canonical1.pr_ind.p1; // ["ponho*"]
+  canonical1.pr_ind.p1; // ["pré-adapto"]
+  canonical1.inf.p1; // ["pré-adaptar"]
 }
 ```
 
-### Qual campo passar para `conjugateVerb`
+O segundo argumento (`data`) é opcional. Sem ele, os dados são carregados a cada chamada. Em aplicações que chamam `resolveVerb` várias vezes, vale carregá-los uma vez com `getOfflineData()` e reutilizá-los.
 
-Passe **sempre** `variations.processedInput`. É a chave do verbo na base de dados, e é a única forma que o `conjugateVerb` reconhece. Ele está preenchido tanto em `originalVerb` quanto em `variationVerb`.
+### O que `resolveVerb` devolve
 
-Não use `findedWord`. Ele é a forma de exibição do verbo, e em alguns verbos difere da chave:
+```ts
+{
+  originalVerb: VerbMatchResult | null,
+  variationVerb: VerbMatchResult | null,
+  conjugation: ConjugationData | null,
+}
+```
 
-| Entrada do usuário | `findedWord` (exibição) | `variations.processedInput` (use este) |
-|---|---|---|
-| `pôr` | `pôr` | `por` |
-| `pre-adaptar` | `pré-adaptar` | `pre-adaptar` |
-| `pos-graduar` | `pós-graduar` | `pos-graduar` |
+Há três situações:
 
-Passar `findedWord` não gera erro. O `conjugateVerb` devolve `model: null` e `canonical1: null`, como se o verbo não existisse.
+| Situação | `originalVerb` | `variationVerb` | `conjugation` |
+|---|---|---|---|
+| A entrada é um verbo da base | preenchido | `null` | preenchido |
+| A entrada não está na base, mas foi reconhecida por variação | `null` | preenchido | preenchido |
+| Nada foi reconhecido | `null` | `null` | `null` |
 
-`conjugateVerb` não normaliza a entrada: maiúsculas, acentos e espaços fazem a chave não ser encontrada. A normalização é feita por `processVerb`.
+**Verbo da base.** `Pôr`, `pre-adaptar` e `amar,` entram aqui. A entrada é normalizada antes da busca, então maiúsculas, acentos ausentes e pontuação não impedem o reconhecimento. A conjugação usa a grafia de exibição do verbo: `pre-adaptar` conjuga como `pré-adapto`, `pré-adaptou`, `pré-adaptado`.
 
-### Quando `processVerb` não encontra o verbo
+**Variação.** Quando a entrada não está na base, o Gules procura um prefixo conhecido (por exemplo `re`, `super`, `contra`) ou uma troca entre `c` e `ç` que leve a um verbo da base. A conjugação é feita sobre o verbo-base e o prefixo é reaplicado, na grafia digitada pelo usuário:
 
-Se `originalVerb` e `variationVerb` forem ambos `null`, não existe `processedInput`. Nesse caso não chame `conjugateVerb`.
+```ts
+const r = await resolveVerb("supercomer", data);
 
-- `originalVerb`: a entrada, normalizada, é um verbo da base. Nesse caso `processVerb` não procura variações, e `processedInput` é a própria chave.
-- `variationVerb`: a entrada não está na base, mas foi reconhecida por variação (prefixo, `c`/`ç`), e `processedInput` é a chave do verbo reconhecido.
+r.variationVerb?.findedWord; // "comer" (o verbo-base, não a entrada)
+r.variationVerb?.variations.matchingAfixo; // "super"
+r.conjugation?.conjugations.canonical1.pr_ind.p1; // ["supercomo"]
+```
 
-### Resultado de `conjugateVerb`
+**Nada reconhecido.** `conjugation` é `null`. Use `getSimilarVerbs` para oferecer sugestões.
+
+### `VerbMatchResult`
+
+| Campo | Descrição |
+|---|---|
+| `findedWord` | Forma de exibição do verbo encontrado (com acentos). Em `variationVerb`, é a do verbo-base. |
+| `similar` | Chave do verbo e verbos de grafia próxima, ou `null` quando não há. |
+| `punct` | Pontuação removida da entrada (`["," ]` para `"amar,"`), ou `null`. |
+| `variations` | Detalhes da identificação (abaixo). |
+
+Campos principais de `variations`:
+
+- `processedInput`: a chave do verbo-base na base de dados, usada para conjugar. Está preenchida tanto em `originalVerb` quanto em `variationVerb`. Em alguns verbos difere de `findedWord`, que traz os acentos: para `pôr` a chave é `por`.
+- `prefixFounded`: `true` quando um prefixo foi reconhecido e removido.
+- `matchingAfixo`: o prefixo reconhecido, quando há.
+
+### `ConjugationData`
 
 ```ts
 {
@@ -75,3 +99,16 @@ Cada tempo (`pr_ind`, `pt1_ind`, `fut_sub`, `im1`...) traz `p1` a `p6`, e cada p
 
 - `*` ao final de uma forma marca formas irregulares ou modificadas.
 - `---` indica que a forma não existe (por exemplo, a 1ª pessoa do imperativo).
+
+### Verbos semelhantes
+
+```ts
+import { getSimilarVerbs } from "gules";
+
+await getSimilarVerbs("renato", data);
+// ["rentar", "rendar", "renetar", "prenotar", "dentar"]
+```
+
+### Normalização
+
+`ni` e `nw` são as funções de normalização de texto usadas pelo pacote, e também são exportadas.
