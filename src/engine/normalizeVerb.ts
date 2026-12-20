@@ -6,7 +6,6 @@ export function ni(input: string): string {
   const normalizedInput = input.normalize("NFD");
 
   if (typeof normalizedInput !== "string") {
-    console.error("Erro: nw failed -> word não é uma string:", normalizedInput);
     return "";
   }
 
@@ -31,7 +30,6 @@ export const nw = (word: string | any): string => {
   }
 
   if (typeof word !== "string") {
-    console.error("Erro: nw failed -> word não é uma string:", word);
     return "";
   }
 

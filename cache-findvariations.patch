@@ -1,0 +1,204 @@
+diff --git a/src/engine/boundedCache.ts b/src/engine/boundedCache.ts
+new file mode 100644
+index 0000000..ebb9eff
+--- /dev/null
++++ b/src/engine/boundedCache.ts
+@@ -0,0 +1,46 @@
++/**
++ * Cache com tamanho máximo. Ao ultrapassar o limite, descarta a entrada
++ * menos usada recentemente. Evita que um processo de longa duração acumule
++ * uma entrada para cada texto distinto que já recebeu.
++ */
++export class BoundedCache<K, V> {
++  private readonly entries = new Map<K, V>();
++
++  constructor(readonly limit: number) {
++    if (!Number.isInteger(limit) || limit < 1) {
++      throw new RangeError(
++        "O limite do cache deve ser um número inteiro maior que zero.",
++      );
++    }
++  }
++
++  get size(): number {
++    return this.entries.size;
++  }
++
++  get(key: K): V | undefined {
++    if (!this.entries.has(key)) {
++      return undefined;
++    }
++
++    const value = this.entries.get(key) as V;
++
++    // Reinsere a chave para marcá-la como a mais recente.
++    this.entries.delete(key);
++    this.entries.set(key, value);
++
++    return value;
++  }
++
++  set(key: K, value: V): void {
++    if (this.entries.has(key)) {
++      this.entries.delete(key);
++    } else if (this.entries.size >= this.limit) {
++      const oldest = this.entries.keys().next().value as K;
++
++      this.entries.delete(oldest);
++    }
++
++    this.entries.set(key, value);
++  }
++}
+diff --git a/src/engine/findVariations.ts b/src/engine/findVariations.ts
+index cf3e5d2..dbe71ca 100644
+--- a/src/engine/findVariations.ts
++++ b/src/engine/findVariations.ts
+@@ -1,11 +1,15 @@
+ import { ni, nw } from "./normalizeVerb";
+ import tryVariations from "./findVariationsUtils";
++import { BoundedCache } from "./boundedCache";
+ import type { ValidPrefixResult } from "../types/types";
+ 
++/** Máximo de entradas distintas guardadas por conjunto de dados. */
++export const VARIATIONS_CACHE_LIMIT = 5000;
++
+ type AllVerbs = Record<string, unknown>;
+ 
+ type VariationContext = {
+-  cache: Map<string, ValidPrefixResult>;
++  cache: BoundedCache<string, ValidPrefixResult>;
+   allVerbsSet: Set<string>;
+   variationsIndex: Map<string, string[]>;
+   normalizedAfixos: string[];
+@@ -31,7 +35,7 @@ function getContext(
+ 
+   if (!context) {
+     context = {
+-      cache: new Map(),
++      cache: new BoundedCache(VARIATIONS_CACHE_LIMIT),
+       allVerbsSet: new Set(Object.keys(allVerbs)),
+       variationsIndex: Object.keys(allVerbs).reduce((index, verb) => {
+         const normalized = ni(verb) || "";
+@@ -96,8 +100,10 @@ export default function findVariations(
+     normalizedAfixos,
+   } = getContext(allVerbs, afixos);
+ 
+-  if (cache.has(input)) {
+-    return cache.get(input)!;
++  const cached = cache.get(input);
++
++  if (cached) {
++    return cached;
+   }
+ 
+   const originalInput = nw(input);
+diff --git a/tests/boundedCache.test.ts b/tests/boundedCache.test.ts
+new file mode 100644
+index 0000000..fb04489
+--- /dev/null
++++ b/tests/boundedCache.test.ts
+@@ -0,0 +1,103 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++
++import { getOfflineData } from "../src/data-loaders";
++import { BoundedCache } from "../src/engine/boundedCache";
++import findVariations, {
++  VARIATIONS_CACHE_LIMIT,
++} from "../src/engine/findVariations";
++
++const offlineDataPromise = getOfflineData();
++
++test("BoundedCache", async (t) => {
++  await t.test("guarda e devolve valores", () => {
++    const cache = new BoundedCache<string, number>(3);
++
++    cache.set("a", 1);
++
++    assert.equal(cache.get("a"), 1);
++    assert.equal(cache.get("b"), undefined);
++    assert.equal(cache.size, 1);
++  });
++
++  await t.test("nunca passa do limite", () => {
++    const cache = new BoundedCache<number, number>(3);
++
++    for (let i = 0; i < 100; i++) {
++      cache.set(i, i);
++    }
++
++    assert.equal(cache.size, 3);
++  });
++
++  await t.test("descarta a entrada mais antiga", () => {
++    const cache = new BoundedCache<string, number>(2);
++
++    cache.set("a", 1);
++    cache.set("b", 2);
++    cache.set("c", 3);
++
++    assert.equal(cache.get("a"), undefined);
++    assert.equal(cache.get("b"), 2);
++    assert.equal(cache.get("c"), 3);
++  });
++
++  await t.test("uma consulta renova a entrada", () => {
++    const cache = new BoundedCache<string, number>(2);
++
++    cache.set("a", 1);
++    cache.set("b", 2);
++    cache.get("a"); // "a" passa a ser a mais recente
++    cache.set("c", 3);
++
++    assert.equal(cache.get("a"), 1);
++    assert.equal(cache.get("b"), undefined);
++    assert.equal(cache.get("c"), 3);
++  });
++
++  await t.test("regravar uma chave existente não descarta outra", () => {
++    const cache = new BoundedCache<string, number>(2);
++
++    cache.set("a", 1);
++    cache.set("b", 2);
++    cache.set("a", 10);
++
++    assert.equal(cache.size, 2);
++    assert.equal(cache.get("a"), 10);
++    assert.equal(cache.get("b"), 2);
++  });
++
++  await t.test("rejeita limite inválido", () => {
++    assert.throws(() => new BoundedCache(0), RangeError);
++    assert.throws(() => new BoundedCache(-1), RangeError);
++    assert.throws(() => new BoundedCache(1.5), RangeError);
++  });
++});
++
++test("findVariations: cache limitado", async (t) => {
++  const { allVerbs, afixos } = await offlineDataPromise;
++
++  await t.test("repete o mesmo objeto enquanto a entrada está no cache", () => {
++    const first = findVariations("abreagir", allVerbs, afixos);
++
++    assert.strictEqual(findVariations("abreagir", allVerbs, afixos), first);
++  });
++
++  await t.test(
++    "depois de descartada, a entrada é recalculada com o mesmo resultado",
++    () => {
++      const first = findVariations("re-fazer", allVerbs, afixos);
++      const snapshot = structuredClone(first);
++
++      // Entradas distintas em número maior que o limite empurram a primeira para fora.
++      for (let i = 0; i < VARIATIONS_CACHE_LIMIT + 10; i++) {
++        findVariations(`xyzabc${i}`, allVerbs, afixos);
++      }
++
++      const again = findVariations("re-fazer", allVerbs, afixos);
++
++      assert.notStrictEqual(again, first, "a entrada deveria ter sido descartada");
++      assert.deepEqual(again, snapshot);
++    },
++  );
++});

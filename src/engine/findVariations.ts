@@ -1,11 +1,15 @@
 import { ni, nw } from "./normalizeVerb";
 import tryVariations from "./findVariationsUtils";
+import { BoundedCache } from "./boundedCache";
 import type { ValidPrefixResult } from "../types/types";
+
+/** Máximo de entradas distintas guardadas por conjunto de dados. */
+export const VARIATIONS_CACHE_LIMIT = 5000;
 
 type AllVerbs = Record<string, unknown>;
 
 type VariationContext = {
-  cache: Map<string, ValidPrefixResult>;
+  cache: BoundedCache<string, ValidPrefixResult>;
   allVerbsSet: Set<string>;
   variationsIndex: Map<string, string[]>;
   normalizedAfixos: string[];
@@ -31,7 +35,7 @@ function getContext(
 
   if (!context) {
     context = {
-      cache: new Map(),
+      cache: new BoundedCache(VARIATIONS_CACHE_LIMIT),
       allVerbsSet: new Set(Object.keys(allVerbs)),
       variationsIndex: Object.keys(allVerbs).reduce((index, verb) => {
         const normalized = ni(verb) || "";
@@ -96,8 +100,10 @@ export default function findVariations(
     normalizedAfixos,
   } = getContext(allVerbs, afixos);
 
-  if (cache.has(input)) {
-    return cache.get(input)!;
+  const cached = cache.get(input);
+
+  if (cached) {
+    return cached;
   }
 
   const originalInput = nw(input);
