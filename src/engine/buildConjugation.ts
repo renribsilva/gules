@@ -5,12 +5,117 @@ import {
 import { ni, nw } from "./normalizeVerb";
 import { structureOfVerb } from "./structureOfVerb";
 import { getTermData } from "./getTermData";
-import { VerbProps } from "../types/types";
+import type {
+  Conjugation,
+  ConjugationData,
+  ValidPrefixResult,
+  VerbProps,
+} from "../types/types";
 
-export async function conjugateVerb(
+
+
+function getOriginalPrefix(
+  variations: ValidPrefixResult,
+): string | null {
+  const {
+    originalInput,
+    originalAfixo,
+    conector,
+    vowelConnector,
+  } = variations;
+
+  if (!originalInput || !originalAfixo) {
+    return null;
+  }
+
+  const originalCharacters = Array.from(originalInput);
+  const prefixLength = Array.from(originalAfixo).length;
+
+  let consumed = 0;
+  let prefix = "";
+  let index = 0;
+
+  // Recupera o prefixo preservando os caracteres e hífens originais.
+  while (index < originalCharacters.length && consumed < prefixLength) {
+    const char = originalCharacters[index];
+
+    prefix += char;
+
+    if (char !== "-") {
+      consumed++;
+    }
+
+    index++;
+  }
+
+  if (consumed !== prefixLength) {
+    return null;
+  }
+
+  // Recupera o separador entre o prefixo e o restante da palavra.
+  let separator = "";
+
+  while (originalCharacters[index] === "-") {
+    separator += originalCharacters[index];
+    index++;
+  }
+
+  // A vogal final foi incorporada ao verbo-base.
+  if (vowelConnector) {
+    const characters = Array.from(prefix);
+
+    for (let i = characters.length - 1; i >= 0; i--) {
+      if (characters[i] === "-") {
+        continue;
+      }
+
+      if (ni(characters[i]) === ni(vowelConnector)) {
+        characters.splice(i, 1);
+      }
+
+      break;
+    }
+
+    prefix = characters.join("");
+  }
+
+  return `${prefix}${separator}${conector ?? ""}`;
+}
+
+function applyPrefix<T>(value: T, prefix: string): T {
+  if (typeof value === "string") {
+    if (
+      !value ||
+      value === "---" ||
+      value === "N/A"
+    ) {
+      return value;
+    }
+
+    return `${prefix}${value}` as T;
+  }
+
+  if (Array.isArray(value)) {
+    return value.map((item) => applyPrefix(item, prefix)) as T;
+  }
+
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        applyPrefix(item, prefix),
+      ]),
+    ) as T;
+  }
+
+  return value;
+}
+
+export async function buildConjugation(
   verb: string,
   data?: OfflineData,
-) {
+  variations?: ValidPrefixResult,
+): Promise<ConjugationData> {
   const {
     allVerbs: allVerbsJson,
     rulesByTerm,
@@ -300,7 +405,7 @@ export async function conjugateVerb(
     ? allVerbsJson[verb]
     : null;
 
-  let conj: Record<string, unknown>;
+  let conj: Conjugation;
 
   if (!verbData) {
     conj = {
@@ -391,10 +496,17 @@ export async function conjugateVerb(
     },
   );
 
-  const result = {
+  const prefix = variations
+    ? getOriginalPrefix(variations)
+    : null;
+
+  if (prefix !== null) {
+    conj.canonical1 = applyPrefix(conj.canonical1, prefix);
+    conj.canonical2 = applyPrefix(conj.canonical2, prefix);
+  }
+
+  return {
     conjugations: conj,
     propOfVerb: accumulatedResult,
   };
-
-  return result;
 }

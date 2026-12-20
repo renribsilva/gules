@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ni } from "../src/engine/normalizeVerb";
-import { conjugateVerb } from "../src/engine/conjugateVerb";
+import { buildConjugation } from "../src/engine/buildConjugation";
+import { getOfflineData } from "../src/data-loaders";
 
 interface VerbData {
   verb: string[];
@@ -59,9 +60,11 @@ const modelsPath = path.join(process.cwd(), "src", "data", "models.json");
 const specificMainKeyObject = "izer";
 
 async function editRulesByTerm() {
-  async function X(verb: string) {
-    const props = (await conjugateVerb(ni(verb))).propOfVerb;
-    return props;
+  async function X(
+    verb: string,
+    data: Awaited<ReturnType<typeof getOfflineData>>,
+  ) {
+    return (await buildConjugation(ni(verb), data)).propOfVerb;
   }
 
   try {
@@ -79,6 +82,7 @@ async function editRulesByTerm() {
       JSON.parse(rulesByTermDataStr);
 
     const modelsData: ModelsData = JSON.parse(modelsDataStr);
+    const offlineData = await getOfflineData();
 
     const mainKeys = Object.keys(rulesByTermData);
     const totalKeys = mainKeys.length;
@@ -176,7 +180,7 @@ async function editRulesByTerm() {
           const batch = filteredVerbs.slice(i, i + batchSize);
 
           const verbPropsPromises = batch.map(async (verb) => {
-            const props = await X(verb);
+            const props = await X(verb, offlineData);
 
             if (props) {
               const termEntrie = props.termEntrie ?? "";

@@ -1,6 +1,5 @@
 export {
-  conjugateVerb,
-  processVerb,
+  resolveVerb,
   getSimilarVerbs,
 } from "./engine";
 
@@ -12,5 +11,4 @@ export type { OfflineData } from "./data-loaders";
 
 export type {
   ConjugationData,
-  VerbProcessResult,
 } from "./types";

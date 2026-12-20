@@ -1,6 +1,6 @@
 import { ni, nw } from "./normalizeVerb";
 import tryVariations from "./findVariationsUtils";
-import { ValidPrefixResult } from "../types/types";
+import type { ValidPrefixResult } from "../types/types";
 
 type AllVerbs = Record<string, unknown>;
 
@@ -122,6 +122,7 @@ export default function findVariations(
         matchingAfixo: null,
         originalAfixo: null,
         conector: null,
+        vowelConnector: null,
         status: "1: PREFIX = NO, FORCED = NO",
       };
 
@@ -141,6 +142,7 @@ export default function findVariations(
         matchingAfixo: null,
         originalAfixo: null,
         conector: null,
+        vowelConnector: null,
         status: "2: PREFIX = NO, FORCED = YES",
       };
 
@@ -153,6 +155,7 @@ export default function findVariations(
     for (const matchingAfixo of matchingAfixos) {
       let restOfVerb = verb.slice(matchingAfixo.length);
       let conector: string | null = null;
+      let vowelConnector: string | null = null;
       let variation: string | null = null;
 
       const originalAfixo = findOriginalAfixo(
@@ -170,6 +173,7 @@ export default function findVariations(
           matchingAfixo,
           originalAfixo,
           conector,
+          vowelConnector,
           status: "3: PREFIX = YES, FORCED = NO",
         };
 
@@ -189,6 +193,7 @@ export default function findVariations(
           matchingAfixo,
           originalAfixo,
           conector,
+          vowelConnector,
           status: "4: PREFIX = YES, FORCED = YES",
         };
 
@@ -199,7 +204,6 @@ export default function findVariations(
       let restOfVerbTest: string;
 
       if (/^([rs])\1/.test(restOfVerb)) {
-        conector = restOfVerb[0];
         restOfVerbTest = restOfVerb.slice(1);
         variation = tryVariations(restOfVerbTest, variationsIndex);
 
@@ -207,10 +211,10 @@ export default function findVariations(
           allVerbsSet.has(restOfVerbTest) ||
           (variation && allVerbsSet.has(variation))
         ) {
+          conector = restOfVerb[0];
           restOfVerb = restOfVerbTest;
         }
       } else if (/^m[pb]/.test(restOfVerb)) {
-        conector = "m";
         restOfVerbTest = restOfVerb.slice(1);
         variation = tryVariations(restOfVerbTest, variationsIndex);
 
@@ -218,10 +222,10 @@ export default function findVariations(
           allVerbsSet.has(restOfVerbTest) ||
           (variation && allVerbsSet.has(variation))
         ) {
+          conector = "m";
           restOfVerb = restOfVerbTest;
         }
       } else if (/^x[aeiouáéíóúãõâêîôû]/.test(restOfVerb)) {
-        conector = "x";
         restOfVerbTest = restOfVerb.slice(1);
         variation = tryVariations(restOfVerbTest, variationsIndex);
 
@@ -229,6 +233,7 @@ export default function findVariations(
           allVerbsSet.has(restOfVerbTest) ||
           (variation && allVerbsSet.has(variation))
         ) {
+          conector = "x";
           restOfVerb = restOfVerbTest;
         }
       } else if (
@@ -243,6 +248,7 @@ export default function findVariations(
           (allVerbsSet.has(restOfVerbTest) && restOfVerbTest !== verb) ||
           (variation && allVerbsSet.has(variation) && restOfVerbTest !== verb)
         ) {
+          vowelConnector = vogalFinal;
           restOfVerb = restOfVerbTest;
         }
       }
@@ -257,6 +263,7 @@ export default function findVariations(
           matchingAfixo,
           originalAfixo,
           conector,
+          vowelConnector,
           status: "5: PREFIX = YES, FORCED = NO",
         };
 
@@ -276,6 +283,7 @@ export default function findVariations(
           matchingAfixo,
           originalAfixo,
           conector,
+          vowelConnector,
           status: "6: PREFIX = YES, FORCED = YES",
         };
 
@@ -295,6 +303,7 @@ export default function findVariations(
       matchingAfixo: null,
       originalAfixo: null,
       conector: null,
+      vowelConnector: null,
       status: "7: PREFIX = NO, FORCED = NO",
     };
 
@@ -314,6 +323,7 @@ export default function findVariations(
       matchingAfixo: null,
       originalAfixo: null,
       conector: null,
+      vowelConnector: null,
       status: "8: PREFIX = NO, VARIATION = YES",
     };
 
@@ -330,6 +340,7 @@ export default function findVariations(
     matchingAfixo: null,
     originalAfixo: null,
     conector: null,
+    vowelConnector: null,
     status: "DEFAULT CASE",
   };
 

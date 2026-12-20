@@ -4,7 +4,7 @@ import { ni, nw } from "../src/engine/normalizeVerb";
 import readTxtLines from "./utils/readTxtLines";
 import { filterNonVerbs } from "./utils/filterNonVerbs";
 import { pullLibreOfficeWords } from "./utils/pullLibreOfficeWords";
-import { conjugateVerb } from "../src/engine/conjugateVerb";
+import { buildConjugation } from "../src/engine/buildConjugation";
 
 interface AllVerbsEntry {
   verb: string[];
@@ -193,7 +193,7 @@ async function editAllVerbsJson() {
 
       const cache = new Map<
         string,
-        Awaited<ReturnType<typeof conjugateVerb>>["propOfVerb"]
+        Awaited<ReturnType<typeof buildConjugation>>["propOfVerb"]
       >();
 
       const processBatch = async (batch: string[], startIndex: number) => {
@@ -219,7 +219,7 @@ async function editAllVerbsJson() {
             let verbProps = cache.get(input);
 
             if (!verbProps) {
-              verbProps = (await conjugateVerb(input)).propOfVerb;
+              verbProps = (await buildConjugation(input)).propOfVerb;
               cache.set(input, verbProps);
             }
 

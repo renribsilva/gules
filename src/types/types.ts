@@ -65,6 +65,7 @@ export type ValidPrefixResult = {
   matchingAfixo: string | null;
   originalAfixo: string | null;
   conector: string | null;
+  vowelConnector: string | null;
   status: string;
 };
 
@@ -76,7 +77,8 @@ export type VerbMatchResult = {
   variations: ValidPrefixResult;
 };
 
-export type VerbProcessResult = {
+export type ResolveVerbResult = {
   originalVerb: VerbMatchResult | null;
   variationVerb: VerbMatchResult | null;
+  conjugation: ConjugationData | null;
 };
