@@ -1,5 +1,6 @@
 import { loadAllVerbs, type OfflineData } from "../data-loaders";
 import { ni } from "./normalizeVerb";
+import { assertOfflineData, assertVerbInput } from "./validateInput";
 
 function levenshtein(a: string, b: string): number {
   const tmp: number[][] = [];
@@ -80,6 +81,12 @@ export async function getSimilarVerbs(
   verb: string,
   data?: OfflineData,
 ): Promise<string[]> {
+  assertVerbInput(verb, "getSimilarVerbs");
+
+  if (data !== undefined) {
+    assertOfflineData(data, "getSimilarVerbs", ["allVerbs"]);
+  }
+
   const allVerbs = data ? data.allVerbs : await loadAllVerbs();
   const normalizedVerb = ni(verb);
   const similarVerbs: { value: string; score: number }[] = [];

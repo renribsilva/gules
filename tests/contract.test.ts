@@ -1,0 +1,153 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { getOfflineData } from "../src/data-loaders";
+import { resolveVerb } from "../src/engine/resolveVerb";
+import { getSimilarVerbs } from "../src/engine/getSimilarVerbs";
+import { ni, nw } from "../src/engine/normalizeVerb";
+
+const dataPromise = getOfflineData();
+
+const NOT_STRINGS: [string, unknown][] = [
+  ["null", null],
+  ["undefined", undefined],
+  ["número", 42],
+  ["objeto", {}],
+  ["array", ["comer"]],
+  ["boolean", true],
+  ["função", () => "comer"],
+];
+
+const NOT_FOUND = {
+  originalVerb: null,
+  variationVerb: null,
+  conjugation: null,
+};
+
+test("contrato: entrada que não é string é erro de quem chama", async (t) => {
+  const data = await dataPromise;
+
+  for (const [label, value] of NOT_STRINGS) {
+    await t.test(`resolveVerb lança TypeError para ${label}`, async () => {
+      await assert.rejects(
+        () => resolveVerb(value as string, data),
+        (error: unknown) =>
+          error instanceof TypeError &&
+          /resolveVerb: o verbo deve ser uma string/.test(error.message),
+      );
+    });
+
+    await t.test(`getSimilarVerbs lança TypeError para ${label}`, async () => {
+      await assert.rejects(
+        () => getSimilarVerbs(value as string, data),
+        (error: unknown) =>
+          error instanceof TypeError &&
+          /getSimilarVerbs: o verbo deve ser uma string/.test(error.message),
+      );
+    });
+  }
+});
+
+test("contrato: string nunca lança, nem quando não há verbo", async (t) => {
+  const data = await dataPromise;
+
+  const hostile = [
+    "",
+    "   ",
+    "\n\t",
+    "--",
+    "__proto__",
+    "constructor",
+    "toString",
+    "hasOwnProperty",
+    "\u0000",
+    "🙂ar",
+    "c".repeat(300),
+    "ç".repeat(300),
+    "a".repeat(5000),
+    "ponha",
+  ];
+
+  for (const input of hostile) {
+    await t.test(`resolveVerb(${JSON.stringify(input.slice(0, 12))})`, async () => {
+      const result = await resolveVerb(input, data);
+
+      assert.deepEqual(result, NOT_FOUND);
+    });
+  }
+});
+
+test("contrato: resultado de verbo existente tem exatamente um dos dois lados", async () => {
+  const data = await dataPromise;
+
+  const base = await resolveVerb("comer", data);
+  assert.ok(base.originalVerb);
+  assert.equal(base.variationVerb, null);
+  assert.ok(base.conjugation);
+
+  const variation = await resolveVerb("supercomer", data);
+  assert.equal(variation.originalVerb, null);
+  assert.ok(variation.variationVerb);
+  assert.ok(variation.conjugation);
+});
+
+test("contrato: o parâmetro data é validado", async (t) => {
+  const data = await dataPromise;
+
+  await t.test("não-objeto", async () => {
+    for (const bad of [null, 1, "x"]) {
+      await assert.rejects(
+        () => resolveVerb("comer", bad as never),
+        /"data" deve ser o objeto retornado por getOfflineData/,
+      );
+    }
+  });
+
+  await t.test("incompleto aponta o que falta", async () => {
+    const { models, afixos, ...partial } = data;
+    void models;
+    void afixos;
+
+    await assert.rejects(
+      () => resolveVerb("comer", partial as never),
+      (error: unknown) =>
+        error instanceof TypeError &&
+        /faltam: models, afixos/.test(error.message),
+    );
+  });
+
+  await t.test("getSimilarVerbs só exige allVerbs", async () => {
+    const result = await getSimilarVerbs("renato", {
+      allVerbs: data.allVerbs,
+    } as never);
+
+    assert.equal(result.length, 5);
+
+    await assert.rejects(
+      () => getSimilarVerbs("renato", {} as never),
+      /faltam: allVerbs/,
+    );
+  });
+
+  await t.test("sem data, os dados são carregados sozinhos", async () => {
+    const result = await resolveVerb("comer");
+    assert.ok(result.originalVerb);
+  });
+});
+
+test("contrato: nw devolve string vazia para entrada que não é string", () => {
+  for (const [, value] of NOT_STRINGS) {
+    assert.equal(nw(value), "");
+  }
+});
+
+test("contrato: ni devolve string vazia para entrada que não é string", () => {
+  for (const [, value] of NOT_STRINGS) {
+    assert.equal(ni(value as string), "");
+  }
+});
+
+test("contrato: ni e nw aceitam espaços internos de propósito", () => {
+  assert.equal(ni("co mer"), "comer");
+  assert.equal(nw(" Co Mer "), "comer");
+});

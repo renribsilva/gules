@@ -1,0 +1,350 @@
+diff --git a/README.md b/README.md
+index 81af60e..b50e9cc 100644
+--- a/README.md
++++ b/README.md
+@@ -112,3 +112,46 @@ await getSimilarVerbs("renato", data);
+ ### Normalização
+ 
+ `ni` e `nw` são as funções de normalização de texto usadas pelo pacote, e também são exportadas.
++
++## Contrato das funções
++
++Regra geral: **entrada de tipo errado é erro de quem chama e lança `TypeError`; entrada do tipo certo nunca lança, mesmo quando não há verbo.**
++
++### `resolveVerb(verb, data?)` e `getSimilarVerbs(verb, data?)`
++
++| Entrada | Comportamento |
++| --- | --- |
++| `verb` não é string (`null`, `undefined`, número, objeto, array…) | lança `TypeError` (`resolveVerb: o verbo deve ser uma string, mas recebeu …`) |
++| `verb` é string vazia, só espaços, lixo ou um verbo que não existe | não lança; `resolveVerb` devolve `{ originalVerb: null, variationVerb: null, conjugation: null }` |
++| `verb` existe na base | `originalVerb` e `conjugation` preenchidos, `variationVerb: null` |
++| `verb` só existe como variação (prefixo, por exemplo `supercomer`) | `variationVerb` e `conjugation` preenchidos, `originalVerb: null` |
++| `data` omitido | os dados são carregados (e reaproveitados) automaticamente |
++| `data` que não é o objeto de `getOfflineData()` | lança `TypeError` (`"data" deve ser o objeto retornado por getOfflineData()`) |
++| `data` incompleto | lança `TypeError` listando o que falta (`faltam: models, afixos`); `getSimilarVerbs` exige apenas `allVerbs` |
++
++Um verbo é "não encontrado" quando a entrada, depois de normalizada, não corresponde a nenhum verbo nem a uma variação válida. Formas conjugadas (`ponha`) não são verbos: voltam como não encontradas.
++
++Para tratar os dois casos:
++
++```ts
++try {
++  const result = await resolveVerb(input);
++
++  if (!result.conjugation) {
++    // verbo não encontrado: use getSimilarVerbs(input) para sugerir alternativas
++  }
++} catch (error) {
++  // TypeError: input (ou data) com tipo errado
++}
++```
++
++Os dados (`getOfflineData`) são carregados por `import()` dinâmico. Se o carregamento falhar, a promessa é rejeitada com o erro original e a próxima chamada tenta de novo.
++
++### Objetos retornados
++
++O resultado de uma busca por variações pode ser reaproveitado de um cache interno entre chamadas. **Trate o retorno como somente leitura**: modificá-lo pode afetar chamadas seguintes.
++
++### `ni(text)` e `nw(text)`
++
++São tolerantes: qualquer entrada que não seja string devolve `""` e nunca lança. Ambas convertem para minúsculas e removem **todos** os espaços (inclusive internos, de propósito: `"co mer"` vira `"comer"`). `ni` também remove acentos, preservando o cedilha, e reduz hífens repetidos.
++
+diff --git a/src/engine/getSimilarVerbs.ts b/src/engine/getSimilarVerbs.ts
+index 96e6d59..57f6233 100644
+--- a/src/engine/getSimilarVerbs.ts
++++ b/src/engine/getSimilarVerbs.ts
+@@ -1,5 +1,6 @@
+ import { loadAllVerbs, type OfflineData } from "../data-loaders";
+ import { ni } from "./normalizeVerb";
++import { assertOfflineData, assertVerbInput } from "./validateInput";
+ 
+ function levenshtein(a: string, b: string): number {
+   const tmp: number[][] = [];
+@@ -80,6 +81,12 @@ export async function getSimilarVerbs(
+   verb: string,
+   data?: OfflineData,
+ ): Promise<string[]> {
++  assertVerbInput(verb, "getSimilarVerbs");
++
++  if (data !== undefined) {
++    assertOfflineData(data, "getSimilarVerbs", ["allVerbs"]);
++  }
++
+   const allVerbs = data ? data.allVerbs : await loadAllVerbs();
+   const normalizedVerb = ni(verb);
+   const similarVerbs: { value: string; score: number }[] = [];
+diff --git a/src/engine/normalizeVerb.ts b/src/engine/normalizeVerb.ts
+index 152e47d..3131ec0 100644
+--- a/src/engine/normalizeVerb.ts
++++ b/src/engine/normalizeVerb.ts
+@@ -1,14 +1,10 @@
+ export function ni(input: string): string {
+-  if (input == null) {
++  if (typeof input !== "string") {
+     return "";
+   }
+ 
+   const normalizedInput = input.normalize("NFD");
+ 
+-  if (typeof normalizedInput !== "string") {
+-    return "";
+-  }
+-
+   const cleaned = normalizedInput.replace(/[\u0300-\u036f]/g, (match) => {
+     if (match === "\u0327") {
+       return match;
+diff --git a/src/engine/resolveVerb.ts b/src/engine/resolveVerb.ts
+index 3e2725c..3c1b689 100644
+--- a/src/engine/resolveVerb.ts
++++ b/src/engine/resolveVerb.ts
+@@ -8,6 +8,11 @@ import {
+ } from "./isValidVerbUtils";
+ import findVariations from "./findVariations";
+ import { buildConjugation } from "./buildConjugation";
++import {
++  assertOfflineData,
++  assertVerbInput,
++  OFFLINE_DATA_KEYS,
++} from "./validateInput";
+ import type {
+   ResolveVerbResult,
+   VerbMatchResult,
+@@ -17,6 +22,12 @@ export async function resolveVerb(
+   verb: string,
+   data?: OfflineData,
+ ): Promise<ResolveVerbResult> {
++  assertVerbInput(verb, "resolveVerb");
++
++  if (data !== undefined) {
++    assertOfflineData(data, "resolveVerb", OFFLINE_DATA_KEYS);
++  }
++
+   const offlineData = data ?? await getOfflineData();
+   const { allVerbs, afixos } = offlineData;
+ 
+diff --git a/src/engine/validateInput.ts b/src/engine/validateInput.ts
+new file mode 100644
+index 0000000..0860e3f
+--- /dev/null
++++ b/src/engine/validateInput.ts
+@@ -0,0 +1,61 @@
++import type { OfflineData } from "../data-loaders";
++
++function describe(value: unknown): string {
++  if (value === null) return "null";
++  if (Array.isArray(value)) return "array";
++  return typeof value;
++}
++
++/*
++ * O verbo recebido precisa ser uma string. Qualquer outro tipo
++ * (inclusive null e undefined) é erro de quem chama, e não um
++ * "verbo não encontrado".
++ */
++export function assertVerbInput(
++  verb: unknown,
++  functionName: string,
++): asserts verb is string {
++  if (typeof verb !== "string") {
++    throw new TypeError(
++      `${functionName}: o verbo deve ser uma string, mas recebeu ${describe(verb)}.`,
++    );
++  }
++}
++
++function isObject(value: unknown): value is Record<string, unknown> {
++  return typeof value === "object" && value !== null;
++}
++
++/*
++ * Confere se o objeto `data` informado tem a forma esperada,
++ * apontando exatamente o que falta, em vez de deixar o erro
++ * estourar em outro ponto do motor.
++ */
++export function assertOfflineData(
++  data: unknown,
++  functionName: string,
++  required: readonly (keyof OfflineData)[],
++): asserts data is OfflineData {
++  if (!isObject(data)) {
++    throw new TypeError(
++      `${functionName}: "data" deve ser o objeto retornado por getOfflineData(), mas recebeu ${describe(data)}.`,
++    );
++  }
++
++  const missing = required.filter((key) => !isObject(data[key]));
++
++  if (missing.length > 0) {
++    throw new TypeError(
++      `${functionName}: "data" está incompleto, faltam: ${missing.join(", ")}.`,
++    );
++  }
++}
++
++export const OFFLINE_DATA_KEYS = [
++  "allVerbs",
++  "rulesByTerm",
++  "rulesForReg",
++  "models",
++  "groupedModels",
++  "afixos",
++] as const satisfies readonly (keyof OfflineData)[];
+diff --git a/tests/contract.test.ts b/tests/contract.test.ts
+new file mode 100644
+index 0000000..304cbe5
+--- /dev/null
++++ b/tests/contract.test.ts
+@@ -0,0 +1,153 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++
++import { getOfflineData } from "../src/data-loaders";
++import { resolveVerb } from "../src/engine/resolveVerb";
++import { getSimilarVerbs } from "../src/engine/getSimilarVerbs";
++import { ni, nw } from "../src/engine/normalizeVerb";
++
++const dataPromise = getOfflineData();
++
++const NOT_STRINGS: [string, unknown][] = [
++  ["null", null],
++  ["undefined", undefined],
++  ["número", 42],
++  ["objeto", {}],
++  ["array", ["comer"]],
++  ["boolean", true],
++  ["função", () => "comer"],
++];
++
++const NOT_FOUND = {
++  originalVerb: null,
++  variationVerb: null,
++  conjugation: null,
++};
++
++test("contrato: entrada que não é string é erro de quem chama", async (t) => {
++  const data = await dataPromise;
++
++  for (const [label, value] of NOT_STRINGS) {
++    await t.test(`resolveVerb lança TypeError para ${label}`, async () => {
++      await assert.rejects(
++        () => resolveVerb(value as string, data),
++        (error: unknown) =>
++          error instanceof TypeError &&
++          /resolveVerb: o verbo deve ser uma string/.test(error.message),
++      );
++    });
++
++    await t.test(`getSimilarVerbs lança TypeError para ${label}`, async () => {
++      await assert.rejects(
++        () => getSimilarVerbs(value as string, data),
++        (error: unknown) =>
++          error instanceof TypeError &&
++          /getSimilarVerbs: o verbo deve ser uma string/.test(error.message),
++      );
++    });
++  }
++});
++
++test("contrato: string nunca lança, nem quando não há verbo", async (t) => {
++  const data = await dataPromise;
++
++  const hostile = [
++    "",
++    "   ",
++    "\n\t",
++    "--",
++    "__proto__",
++    "constructor",
++    "toString",
++    "hasOwnProperty",
++    "\u0000",
++    "🙂ar",
++    "c".repeat(300),
++    "ç".repeat(300),
++    "a".repeat(5000),
++    "ponha",
++  ];
++
++  for (const input of hostile) {
++    await t.test(`resolveVerb(${JSON.stringify(input.slice(0, 12))})`, async () => {
++      const result = await resolveVerb(input, data);
++
++      assert.deepEqual(result, NOT_FOUND);
++    });
++  }
++});
++
++test("contrato: resultado de verbo existente tem exatamente um dos dois lados", async () => {
++  const data = await dataPromise;
++
++  const base = await resolveVerb("comer", data);
++  assert.ok(base.originalVerb);
++  assert.equal(base.variationVerb, null);
++  assert.ok(base.conjugation);
++
++  const variation = await resolveVerb("supercomer", data);
++  assert.equal(variation.originalVerb, null);
++  assert.ok(variation.variationVerb);
++  assert.ok(variation.conjugation);
++});
++
++test("contrato: o parâmetro data é validado", async (t) => {
++  const data = await dataPromise;
++
++  await t.test("não-objeto", async () => {
++    for (const bad of [null, 1, "x"]) {
++      await assert.rejects(
++        () => resolveVerb("comer", bad as never),
++        /"data" deve ser o objeto retornado por getOfflineData/,
++      );
++    }
++  });
++
++  await t.test("incompleto aponta o que falta", async () => {
++    const { models, afixos, ...partial } = data;
++    void models;
++    void afixos;
++
++    await assert.rejects(
++      () => resolveVerb("comer", partial as never),
++      (error: unknown) =>
++        error instanceof TypeError &&
++        /faltam: models, afixos/.test(error.message),
++    );
++  });
++
++  await t.test("getSimilarVerbs só exige allVerbs", async () => {
++    const result = await getSimilarVerbs("renato", {
++      allVerbs: data.allVerbs,
++    } as never);
++
++    assert.equal(result.length, 5);
++
++    await assert.rejects(
++      () => getSimilarVerbs("renato", {} as never),
++      /faltam: allVerbs/,
++    );
++  });
++
++  await t.test("sem data, os dados são carregados sozinhos", async () => {
++    const result = await resolveVerb("comer");
++    assert.ok(result.originalVerb);
++  });
++});
++
++test("contrato: nw devolve string vazia para entrada que não é string", () => {
++  for (const [, value] of NOT_STRINGS) {
++    assert.equal(nw(value), "");
++  }
++});
++
++test("contrato: ni devolve string vazia para entrada que não é string", () => {
++  for (const [, value] of NOT_STRINGS) {
++    assert.equal(ni(value as string), "");
++  }
++});
++
++test("contrato: ni e nw aceitam espaços internos de propósito", () => {
++  assert.equal(ni("co mer"), "comer");
++  assert.equal(nw(" Co Mer "), "comer");
++});

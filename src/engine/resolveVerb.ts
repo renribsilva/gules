@@ -8,6 +8,11 @@ import {
 } from "./isValidVerbUtils";
 import findVariations from "./findVariations";
 import { buildConjugation } from "./buildConjugation";
+import {
+  assertOfflineData,
+  assertVerbInput,
+  OFFLINE_DATA_KEYS,
+} from "./validateInput";
 import type {
   ResolveVerbResult,
   VerbMatchResult,
@@ -17,6 +22,12 @@ export async function resolveVerb(
   verb: string,
   data?: OfflineData,
 ): Promise<ResolveVerbResult> {
+  assertVerbInput(verb, "resolveVerb");
+
+  if (data !== undefined) {
+    assertOfflineData(data, "resolveVerb", OFFLINE_DATA_KEYS);
+  }
+
   const offlineData = data ?? await getOfflineData();
   const { allVerbs, afixos } = offlineData;
 

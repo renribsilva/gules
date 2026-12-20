@@ -112,3 +112,46 @@ await getSimilarVerbs("renato", data);
 ### Normalização
 
 `ni` e `nw` são as funções de normalização de texto usadas pelo pacote, e também são exportadas.
+
+## Contrato das funções
+
+Regra geral: **entrada de tipo errado é erro de quem chama e lança `TypeError`; entrada do tipo certo nunca lança, mesmo quando não há verbo.**
+
+### `resolveVerb(verb, data?)` e `getSimilarVerbs(verb, data?)`
+
+| Entrada | Comportamento |
+| --- | --- |
+| `verb` não é string (`null`, `undefined`, número, objeto, array…) | lança `TypeError` (`resolveVerb: o verbo deve ser uma string, mas recebeu …`) |
+| `verb` é string vazia, só espaços, lixo ou um verbo que não existe | não lança; `resolveVerb` devolve `{ originalVerb: null, variationVerb: null, conjugation: null }` |
+| `verb` existe na base | `originalVerb` e `conjugation` preenchidos, `variationVerb: null` |
+| `verb` só existe como variação (prefixo, por exemplo `supercomer`) | `variationVerb` e `conjugation` preenchidos, `originalVerb: null` |
+| `data` omitido | os dados são carregados (e reaproveitados) automaticamente |
+| `data` que não é o objeto de `getOfflineData()` | lança `TypeError` (`"data" deve ser o objeto retornado por getOfflineData()`) |
+| `data` incompleto | lança `TypeError` listando o que falta (`faltam: models, afixos`); `getSimilarVerbs` exige apenas `allVerbs` |
+
+Um verbo é "não encontrado" quando a entrada, depois de normalizada, não corresponde a nenhum verbo nem a uma variação válida. Formas conjugadas (`ponha`) não são verbos: voltam como não encontradas.
+
+Para tratar os dois casos:
+
+```ts
+try {
+  const result = await resolveVerb(input);
+
+  if (!result.conjugation) {
+    // verbo não encontrado: use getSimilarVerbs(input) para sugerir alternativas
+  }
+} catch (error) {
+  // TypeError: input (ou data) com tipo errado
+}
+```
+
+Os dados (`getOfflineData`) são carregados por `import()` dinâmico. Se o carregamento falhar, a promessa é rejeitada com o erro original e a próxima chamada tenta de novo.
+
+### Objetos retornados
+
+O resultado de uma busca por variações pode ser reaproveitado de um cache interno entre chamadas. **Trate o retorno como somente leitura**: modificá-lo pode afetar chamadas seguintes.
+
+### `ni(text)` e `nw(text)`
+
+São tolerantes: qualquer entrada que não seja string devolve `""` e nunca lança. Ambas convertem para minúsculas e removem **todos** os espaços (inclusive internos, de propósito: `"co mer"` vira `"comer"`). `ni` também remove acentos, preservando o cedilha, e reduz hífens repetidos.
+

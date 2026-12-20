@@ -1,13 +1,9 @@
 export function ni(input: string): string {
-  if (input == null) {
+  if (typeof input !== "string") {
     return "";
   }
 
   const normalizedInput = input.normalize("NFD");
-
-  if (typeof normalizedInput !== "string") {
-    return "";
-  }
 
   const cleaned = normalizedInput.replace(/[\u0300-\u036f]/g, (match) => {
     if (match === "\u0327") {
