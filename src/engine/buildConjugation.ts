@@ -125,7 +125,8 @@ export async function buildConjugation(
     afixos,
   } = data ?? await getOfflineData();
 
-  const r = nw(ni(verb)).slice(0, -2);
+  const displayVerb = allVerbsJson[verb]?.verb?.[0] ?? verb;
+  const r = nw(displayVerb).slice(0, -2);
   const str = structureOfVerb(verb);
   const NOT_FOUND = "N/A";
 
