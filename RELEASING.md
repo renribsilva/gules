@@ -69,7 +69,7 @@ git tag -a vX.Y.Z -m "Release X.Y.Z"
 Envie a tag ao GitHub:
 
 ```bash
-git push origin vX.Y.Z
+git push origin vX.Y.Z --force
 ```
 
 ## 5. Criar o GitHub Release
