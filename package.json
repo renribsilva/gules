@@ -35,6 +35,7 @@
     "prepare": "npm run build",
     "generate:afixos": "tsx scripts/editAfixosJson.ts",
     "generate:all-verbs": "tsx scripts/editAllVerbsJson.ts",
+    "stamp:dictionary": "tsx scripts/stampDictionary.ts",
     "generate:models": "tsx scripts/editModelsJson.ts",
     "generate:rules-by-term": "tsx scripts/editRulesByTermJson.ts"
   },

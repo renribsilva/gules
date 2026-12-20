@@ -1,6 +1,10 @@
 import { loadAllVerbs, type OfflineData } from "../data-loaders";
 import { ni } from "./normalizeVerb";
-import { assertOfflineData, assertVerbInput } from "./validateInput";
+import {
+  assertOfflineData,
+  assertVerbInput,
+  MAX_VERB_LENGTH,
+} from "./validateInput";
 
 function levenshtein(a: string, b: string): number {
   const tmp: number[][] = [];
@@ -87,8 +91,13 @@ export async function getSimilarVerbs(
     assertOfflineData(data, "getSimilarVerbs", ["allVerbs"]);
   }
 
-  const allVerbs = data ? data.allVerbs : await loadAllVerbs();
   const normalizedVerb = ni(verb);
+
+  if (normalizedVerb === "" || normalizedVerb.length > MAX_VERB_LENGTH) {
+    return [];
+  }
+
+  const allVerbs = data ? data.allVerbs : await loadAllVerbs();
   const similarVerbs: { value: string; score: number }[] = [];
 
   for (const key in allVerbs) {

@@ -88,7 +88,7 @@ function findOriginalAfixo(
   return matchingAfixo;
 }
 
-export default function findVariations(
+function computeVariations(
   input: string,
   allVerbs: AllVerbs,
   afixos: string[],
@@ -352,4 +352,18 @@ export default function findVariations(
 
   cache.set(input, defaultResult);
   return defaultResult;
+}
+
+/*
+ * O resultado pode ser reaproveitado do cache entre chamadas, então
+ * é congelado: quem o recebe não consegue alterar o que as próximas
+ * chamadas vão ver. Todos os campos são primitivos, logo o
+ * congelamento superficial basta e custa praticamente nada.
+ */
+export default function findVariations(
+  input: string,
+  allVerbs: AllVerbs,
+  afixos: string[],
+): ValidPrefixResult {
+  return Object.freeze(computeVariations(input, allVerbs, afixos));
 }

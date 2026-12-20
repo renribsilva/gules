@@ -155,3 +155,20 @@ O resultado de uma busca por variações pode ser reaproveitado de um cache inte
 
 São tolerantes: qualquer entrada que não seja string devolve `""` e nunca lança. Ambas convertem para minúsculas e removem **todos** os espaços (inclusive internos, de propósito: `"co mer"` vira `"comer"`). `ni` também remove acentos, preservando o cedilha, e reduz hífens repetidos.
 
+## Instalação a partir do GitHub
+
+O pacote publicado no npm já traz o `dist` pronto e funciona em Node 20 ou mais novo. Já instalar direto do repositório (`npm i github:renribsilva/gules`) executa o `prepare`, que roda o build com `tsdown`, e o `tsdown` exige **Node 22.18 ou mais novo**. Em Node 20 essa instalação falha com `Failed to import module "unrun"`. Nesse caso, instale pelo npm.
+
+## Para quem mantém o projeto
+
+### Atualizar o dicionário
+
+O workflow `sync-pt-br-files.yml` baixa toda segunda-feira o `pt_BR.dic` do LibreOffice e abre um PR. **O PR traz só o dicionário**; os dados do pacote são regenerados à mão:
+
+1. `npm run generate:all-verbs`, com `useCustomVerbs = false` em `scripts/editAllVerbsJson.ts` (no modo seletivo o allVerbs não é regenerado por inteiro). Ao terminar, o script grava o carimbo `scripts/source/pt_BR.dic.sha256`.
+2. Revisar `scripts/lists/newVerbs.txt` e as listas `non*.txt`.
+3. `npm run generate:models` e `npm run generate:rules-by-term`.
+4. `npm run typecheck && npm run typecheck:tests && npm test`.
+
+O carimbo guarda o hash do `pt_BR.dic` usado na última geração do `allVerbs.json`. Enquanto o dicionário mudar sem a regeneração, `tests/dictionaryStamp.test.ts` falha e avisa. Se o dicionário mudou mas nada precisa mudar nos dados, `npm run stamp:dictionary` apenas atualiza o carimbo.
+

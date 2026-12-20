@@ -77,6 +77,45 @@ test("contrato: string nunca lança, nem quando não há verbo", async (t) => {
   }
 });
 
+test("contrato: getSimilarVerbs com entrada vazia ou longa demais devolve lista vazia", async (t) => {
+  const data = await dataPromise;
+
+  for (const input of ["", "   ", "\n", "a".repeat(65), "a".repeat(100000)]) {
+    await t.test(`getSimilarVerbs(${JSON.stringify(input.slice(0, 8))}…)`, async () => {
+      const started = Date.now();
+
+      assert.deepEqual(await getSimilarVerbs(input, data), []);
+      assert.ok(Date.now() - started < 1000);
+    });
+  }
+
+  await t.test("o limite não atrapalha verbos reais", async () => {
+    const longest = Object.keys(data.allVerbs).reduce((a, b) =>
+      b.length > a.length ? b : a,
+    );
+
+    assert.ok(longest.length <= 64);
+    assert.equal((await getSimilarVerbs(longest, data)).length, 5);
+  });
+});
+
+test("contrato: o resultado de variações é somente leitura", async () => {
+  const data = await dataPromise;
+  const first = await resolveVerb("supercomer", data);
+  const variations = first.variationVerb?.variations;
+
+  assert.ok(variations);
+  assert.ok(Object.isFrozen(variations));
+
+  assert.throws(() => {
+    (variations as { processedInput: string | null }).processedInput = "x";
+  }, TypeError);
+
+  const second = await resolveVerb("supercomer", data);
+
+  assert.equal(second.variationVerb?.variations.processedInput, "comer");
+});
+
 test("contrato: resultado de verbo existente tem exatamente um dos dois lados", async () => {
   const data = await dataPromise;
 

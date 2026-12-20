@@ -59,3 +59,11 @@ export const OFFLINE_DATA_KEYS = [
   "groupedModels",
   "afixos",
 ] as const satisfies readonly (keyof OfflineData)[];
+
+/*
+ * Nenhum verbo da base passa de 24 caracteres. Acima deste limite o
+ * texto não pode ser um verbo (nem ter um semelhante útil), e o custo
+ * do cálculo de similaridade cresce com o tamanho: 2.000 caracteres
+ * levavam cerca de 8 segundos.
+ */
+export const MAX_VERB_LENGTH = 64;

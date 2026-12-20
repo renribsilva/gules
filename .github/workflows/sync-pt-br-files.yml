@@ -37,5 +37,14 @@ jobs:
         with:
           commit-message: "chore: sync LibreOffice pt_BR dictionary files"
           title: "chore: sync LibreOffice pt_BR dictionary files"
-          body: "Atualização automática a partir de LibreOffice/dictionaries (pt_BR/pt_BR.dic e pt_BR/README_pt_BR.txt)."
+          body: |
+            Atualização automática a partir de LibreOffice/dictionaries (`pt_BR/pt_BR.dic` e `pt_BR/README_pt_BR.txt`).
+
+            **Este PR só traz o dicionário. Os dados do pacote não foram regenerados.**
+            Enquanto o checklist abaixo não for feito, `npm test` falha em `tests/dictionaryStamp.test.ts`.
+
+            - [ ] Regenerar `allVerbs.json` (`npm run generate:all-verbs`, com `useCustomVerbs = false`; isso atualiza `scripts/source/pt_BR.dic.sha256`)
+            - [ ] Revisar `scripts/lists/newVerbs.txt` e as listas `non*.txt`
+            - [ ] Regenerar `models.json` e `rulesByTerm.json` (`npm run generate:models` e `npm run generate:rules-by-term`)
+            - [ ] Rodar `npm run typecheck && npm run typecheck:tests && npm test`
           branch: chore/sync-libreoffice-pt-br-files

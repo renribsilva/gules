@@ -5,6 +5,7 @@ import readTxtLines from "./utils/readTxtLines";
 import { filterNonVerbs } from "./utils/filterNonVerbs";
 import { pullLibreOfficeWords } from "./utils/pullLibreOfficeWords";
 import { buildConjugation } from "../src/engine/buildConjugation";
+import { writeDictionaryStamp } from "./utils/dictionaryStamp";
 
 interface AllVerbsEntry {
   verb: string[];
@@ -306,6 +307,13 @@ async function editAllVerbsJson() {
           `[${content.replace(/\s*,\s*/g, ",").replace(/\n\s*/g, "")}]`,
       ),
     );
+
+    // O carimbo só vale quando todos os verbos foram reprocessados.
+    // No modo seletivo (useCustomVerbs), o allVerbs.json não foi
+    // regenerado por inteiro a partir do pt_BR.dic.
+    if (!useCustomVerbs) {
+      console.log(`Carimbo do dicionário: ${writeDictionaryStamp()}`);
+    }
 
     console.log("Atualizando a quantidade de verbos...");
     console.log(`- quantidade de verbos processados: ${verbsToProcess.length}`);
