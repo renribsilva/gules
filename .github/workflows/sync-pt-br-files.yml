@@ -1,0 +1,41 @@
+name: Sync LibreOffice pt_BR files
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # toda segunda às 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch pt_BR files via sparse-checkout
+        run: |
+          rm -rf /tmp/lo-dictionaries
+          git clone --depth 1 --filter=blob:none --no-checkout \
+            https://github.com/LibreOffice/dictionaries.git /tmp/lo-dictionaries
+          cd /tmp/lo-dictionaries
+          git sparse-checkout set --no-cone \
+            pt_BR/pt_BR.dic \
+            pt_BR/README_pt_BR.txt
+          git checkout
+
+      - name: Copy into project
+        run: |
+          mkdir -p dictionaries/pt_BR
+          cp /tmp/lo-dictionaries/pt_BR/pt_BR.dic dictionaries/pt_BR/pt_BR.dic
+          cp /tmp/lo-dictionaries/pt_BR/README_pt_BR.txt dictionaries/pt_BR/README_pt_BR.txt
+
+      - name: Open PR if changed
+        uses: peter-evans/create-pull-request@v8
+        with:
+          commit-message: "chore: sync LibreOffice pt_BR dictionary files"
+          title: "chore: sync LibreOffice pt_BR dictionary files"
+          body: "Atualização automática a partir de LibreOffice/dictionaries (pt_BR/pt_BR.dic e pt_BR/README_pt_BR.txt)."
+          branch: chore/sync-libreoffice-pt-br-files
