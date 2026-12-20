@@ -14,7 +14,7 @@ interface AllVerbsEntry {
   multiple_conj: boolean[];
 }
 
-const libreOfficeSourceDir = path.join(process.cwd(), "scripts", "sources");
+const libreOfficeSourceDir = path.join(process.cwd(), "scripts", "source");
 const listsDir = path.join(process.cwd(), "scripts", "lists");
 const ptBRPath = path.join(libreOfficeSourceDir, "pt_BR.dic");
 const allVerbsPath = path.join(process.cwd(), "src", "data", "allVerbs.json");
