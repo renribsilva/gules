@@ -28,9 +28,9 @@ jobs:
 
       - name: Copy into project
         run: |
-          mkdir -p dictionaries/pt_BR
-          cp /tmp/lo-dictionaries/pt_BR/pt_BR.dic dictionaries/pt_BR/pt_BR.dic
-          cp /tmp/lo-dictionaries/pt_BR/README_pt_BR.txt dictionaries/pt_BR/README_pt_BR.txt
+          mkdir -p scripts/source
+          cp /tmp/lo-dictionaries/pt_BR/pt_BR.dic scripts/source/pt_BR.dic
+          cp /tmp/lo-dictionaries/pt_BR/README_pt_BR.txt scripts/source/README_pt_BR.txt
 
       - name: Open PR if changed
         uses: peter-evans/create-pull-request@v8
