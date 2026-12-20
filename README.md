@@ -23,7 +23,10 @@ const data = await getOfflineData(); // opcional: carrega os dados uma única ve
 
 const resultado = await resolveVerb("pre-adaptar", data);
 
-if (resultado.conjugation) {
+if (resultado.status === "not_found") {
+  resultado.reason; // por que nada foi reconhecido
+  resultado.similarVerbs; // até 5 sugestões
+} else {
   const { canonical1 } = resultado.conjugation.conjugations;
 
   canonical1.pr_ind.p1; // ["pré-adapto"]
@@ -35,35 +38,47 @@ O segundo argumento (`data`) é opcional. Sem ele, os dados são carregados a ca
 
 ### O que `resolveVerb` devolve
 
-```ts
-{
-  originalVerb: VerbMatchResult | null,
-  variationVerb: VerbMatchResult | null,
-  conjugation: ConjugationData | null,
-}
-```
+O campo `status` diz o que aconteceu e permite ao TypeScript saber quais campos estão preenchidos:
 
-Há três situações:
+| `status` | Situação | `originalVerb` | `variationVerb` | `conjugation` | Campos extras |
+|---|---|---|---|---|---|
+| `"found"` | A entrada é um verbo da base | preenchido | `null` | preenchido | |
+| `"variation"` | Não está na base, mas foi reconhecida por variação | `null` | preenchido | preenchido | |
+| `"not_found"` | Nada foi reconhecido | `null` | `null` | `null` | `reason`, `similarVerbs` |
 
-| Situação | `originalVerb` | `variationVerb` | `conjugation` |
-|---|---|---|---|
-| A entrada é um verbo da base | preenchido | `null` | preenchido |
-| A entrada não está na base, mas foi reconhecida por variação | `null` | preenchido | preenchido |
-| Nada foi reconhecido | `null` | `null` | `null` |
+A busca segue sempre esta ordem: (1) o verbo está na base? Se sim, **não** se procura variação. (2) Se não, é uma variação de um verbo da base? (3) Se também não, devolve `not_found` com sugestões.
 
-**Verbo da base.** `Pôr`, `pre-adaptar` e `amar,` entram aqui. A entrada é normalizada antes da busca, então maiúsculas, acentos ausentes e pontuação não impedem o reconhecimento. A conjugação usa a grafia de exibição do verbo: `pre-adaptar` conjuga como `pré-adapto`, `pré-adaptou`, `pré-adaptado`.
+**Verbo da base (`found`).** `Pôr`, `pre-adaptar` e `amar,` entram aqui. A entrada é normalizada antes da busca, então maiúsculas, acentos ausentes e pontuação não impedem o reconhecimento. A conjugação usa a grafia de exibição do verbo: `pre-adaptar` conjuga como `pré-adapto`, `pré-adaptou`, `pré-adaptado`.
 
-**Variação.** Quando a entrada não está na base, o Gules procura um prefixo conhecido (por exemplo `re`, `super`, `contra`) ou uma troca entre `c` e `ç` que leve a um verbo da base. A conjugação é feita sobre o verbo-base e o prefixo é reaplicado, na grafia digitada pelo usuário:
+**Variação (`variation`).** Quando a entrada não está na base, o Gules procura um prefixo conhecido (por exemplo `re`, `super`, `contra`) ou uma troca entre `c` e `ç` que leve a um verbo da base. A conjugação é feita sobre o verbo-base e o prefixo é reaplicado, na grafia digitada pelo usuário:
 
 ```ts
 const r = await resolveVerb("supercomer", data);
 
+r.status; // "variation"
 r.variationVerb?.findedWord; // "comer" (o verbo-base, não a entrada)
 r.variationVerb?.variations.matchingAfixo; // "super"
 r.conjugation?.conjugations.canonical1.pr_ind.p1; // ["supercomo"]
 ```
 
-**Nada reconhecido.** `conjugation` é `null`. Use `getSimilarVerbs` para oferecer sugestões.
+**Nada reconhecido (`not_found`).** `reason` explica o motivo e `similarVerbs` traz sugestões:
+
+| `reason` | Significa | `similarVerbs` |
+|---|---|---|
+| `"empty"` | a entrada não tem nenhuma letra (vazia, só espaços, só pontuação ou números) | `[]` |
+| `"too_long"` | a entrada tem mais de 64 caracteres, mais que qualquer verbo possível | `[]` |
+| `"unknown"` | não é um verbo da base nem uma variação reconhecida | até 5 verbos de grafia próxima |
+
+```ts
+const r = await resolveVerb("comerr", data);
+
+if (r.status === "not_found") {
+  r.reason; // "unknown"
+  r.similarVerbs; // ["comer", "compor", "coerir", "corear", "colmear"]
+}
+```
+
+As sugestões são calculadas só no caso `unknown` e custam cerca de 50 ms por chamada. Os demais casos respondem em poucos milissegundos.
 
 ### `VerbMatchResult`
 
@@ -89,7 +104,7 @@ Campos principais de `variations`:
     only_reflexive,
     multiple_conj,
     canonical1,     // conjugação principal
-    canonical2,     // segunda conjugação; null quando multiple_conj é false
+    canonical2,     // segunda conjugação; null quando multiple_conj é false (veja abaixo)
   },
   propOfVerb,       // propriedades do verbo (tipos, notas, afixo, modelo)
 }
@@ -100,14 +115,22 @@ Cada tempo (`pr_ind`, `pt1_ind`, `fut_sub`, `im1`...) traz `p1` a `p6`, e cada p
 - `*` ao final de uma forma marca formas irregulares ou modificadas.
 - `---` indica que a forma não existe (por exemplo, a 1ª pessoa do imperativo).
 
-### Verbos semelhantes
+### Verbos com duas conjugações
+
+Alguns verbos admitem duas conjugações aceitas (por exemplo `mobiliar`, `saber`, `resfolegar`, `raer`, `relir`). Neles `conjugations.multiple_conj` é `[true]` e `canonical2` traz a segunda, com a mesma estrutura de `canonical1`. Nos demais, `canonical2` é `null`.
 
 ```ts
-import { getSimilarVerbs } from "gules";
+const r = await resolveVerb("mobiliar", data);
 
-await getSimilarVerbs("renato", data);
-// ["rentar", "rendar", "renetar", "prenotar", "dentar"]
+if (r.status !== "not_found") {
+  const { canonical1, canonical2 } = r.conjugation.conjugations;
+
+  canonical1.pr_ind.p1; // ["mobílio*"]
+  canonical2?.pr_ind.p1; // ["mobilio"]
+}
 ```
+
+O tipo garante que `canonical1` existe quando há conjugação, mas `canonical2` pode ser `null`: verifique antes de usá-la (`canonical2?.…`). Para saber se há segunda conjugação, use `conjugations.multiple_conj[0]`. Verbos com prefixo herdam as duas (`supermobiliar` tem `supermobílio*` e `supermobilio`).
 
 ### Normalização
 
@@ -117,19 +140,19 @@ await getSimilarVerbs("renato", data);
 
 Regra geral: **entrada de tipo errado é erro de quem chama e lança `TypeError`; entrada do tipo certo nunca lança, mesmo quando não há verbo.**
 
-### `resolveVerb(verb, data?)` e `getSimilarVerbs(verb, data?)`
+### `resolveVerb(verb, data?)`
 
 | Entrada | Comportamento |
 | --- | --- |
 | `verb` não é string (`null`, `undefined`, número, objeto, array…) | lança `TypeError` (`resolveVerb: o verbo deve ser uma string, mas recebeu …`) |
-| `verb` é string vazia, só espaços, lixo ou um verbo que não existe | não lança; `resolveVerb` devolve `{ originalVerb: null, variationVerb: null, conjugation: null }` |
-| `verb` existe na base | `originalVerb` e `conjugation` preenchidos, `variationVerb: null` |
-| `verb` só existe como variação (prefixo, por exemplo `supercomer`) | `variationVerb` e `conjugation` preenchidos, `originalVerb: null` |
+| `verb` é string vazia, só espaços, lixo ou um verbo que não existe | não lança; `resolveVerb` devolve `status: "not_found"` com o `reason` correspondente |
+| `verb` existe na base | `status: "found"`: `originalVerb` e `conjugation` preenchidos, `variationVerb: null` |
+| `verb` só existe como variação (prefixo, por exemplo `supercomer`) | `status: "variation"`: `variationVerb` e `conjugation` preenchidos, `originalVerb: null` |
 | `data` omitido | os dados são carregados (e reaproveitados) automaticamente |
 | `data` que não é o objeto de `getOfflineData()` | lança `TypeError` (`"data" deve ser o objeto retornado por getOfflineData()`) |
-| `data` incompleto | lança `TypeError` listando o que falta (`faltam: models, afixos`); `getSimilarVerbs` exige apenas `allVerbs` |
+| `data` incompleto | lança `TypeError` listando o que falta (`faltam: models, afixos`) |
 
-Um verbo é "não encontrado" quando a entrada, depois de normalizada, não corresponde a nenhum verbo nem a uma variação válida. Formas conjugadas (`ponha`) não são verbos: voltam como não encontradas.
+Um verbo é `not_found` quando a entrada, depois de normalizada, não corresponde a nenhum verbo nem a uma variação válida. Formas conjugadas (`ponha`) não são verbos: voltam como não encontradas.
 
 Para tratar os dois casos:
 
@@ -137,8 +160,8 @@ Para tratar os dois casos:
 try {
   const result = await resolveVerb(input);
 
-  if (!result.conjugation) {
-    // verbo não encontrado: use getSimilarVerbs(input) para sugerir alternativas
+  if (result.status === "not_found") {
+    // result.reason diz por quê; result.similarVerbs traz sugestões
   }
 } catch (error) {
   // TypeError: input (ou data) com tipo errado

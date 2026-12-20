@@ -18,12 +18,6 @@ const NOT_STRINGS: [string, unknown][] = [
   ["função", () => "comer"],
 ];
 
-const NOT_FOUND = {
-  originalVerb: null,
-  variationVerb: null,
-  conjugation: null,
-};
-
 test("contrato: entrada que não é string é erro de quem chama", async (t) => {
   const data = await dataPromise;
 
@@ -72,7 +66,10 @@ test("contrato: string nunca lança, nem quando não há verbo", async (t) => {
     await t.test(`resolveVerb(${JSON.stringify(input.slice(0, 12))})`, async () => {
       const result = await resolveVerb(input, data);
 
-      assert.deepEqual(result, NOT_FOUND);
+      assert.equal(result.status, "not_found");
+      assert.equal(result.originalVerb, null);
+      assert.equal(result.variationVerb, null);
+      assert.equal(result.conjugation, null);
     });
   }
 });
@@ -116,15 +113,45 @@ test("contrato: o resultado de variações é somente leitura", async () => {
   assert.equal(second.variationVerb?.variations.processedInput, "comer");
 });
 
+test("contrato: not_found sempre informa o motivo", async (t) => {
+  const data = await dataPromise;
+
+  const cases: [string, string][] = [
+    ["", "empty"],
+    ["   ", "empty"],
+    ["--", "empty"],
+    ["\u0000", "empty"],
+    ["123", "empty"],
+    ["c".repeat(300), "too_long"],
+    ["a".repeat(5000), "too_long"],
+    ["__proto__", "unknown"],
+    ["constructor", "unknown"],
+    ["ponha", "unknown"],
+    ["xyzabc", "unknown"],
+  ];
+
+  for (const [input, reason] of cases) {
+    await t.test(`${JSON.stringify(input.slice(0, 12))} → ${reason}`, async () => {
+      const result = await resolveVerb(input, data);
+
+      assert.ok(result.status === "not_found");
+      assert.equal(result.reason, reason);
+      assert.ok(Array.isArray(result.similarVerbs));
+    });
+  }
+});
+
 test("contrato: resultado de verbo existente tem exatamente um dos dois lados", async () => {
   const data = await dataPromise;
 
   const base = await resolveVerb("comer", data);
+  assert.equal(base.status, "found");
   assert.ok(base.originalVerb);
   assert.equal(base.variationVerb, null);
   assert.ok(base.conjugation);
 
   const variation = await resolveVerb("supercomer", data);
+  assert.equal(variation.status, "variation");
   assert.equal(variation.originalVerb, null);
   assert.ok(variation.variationVerb);
   assert.ok(variation.conjugation);

@@ -77,8 +77,44 @@ export type VerbMatchResult = {
   variations: ValidPrefixResult;
 };
 
-export type ResolveVerbResult = {
-  originalVerb: VerbMatchResult | null;
-  variationVerb: VerbMatchResult | null;
-  conjugation: ConjugationData | null;
+/**
+ * Conjugação de um verbo reconhecido: `canonical1` nunca é `null`
+ * (já `canonical2` só existe quando `multiple_conj` é verdadeiro).
+ */
+export type ResolvedConjugation = ConjugationData & {
+  conjugations: { canonical1: CanonicalForms };
 };
+
+/**
+ * Por que nada foi reconhecido:
+ * - `empty`: a entrada não tem nenhuma letra (vazia, espaços, só pontuação);
+ * - `too_long`: a entrada é maior que qualquer verbo possível;
+ * - `unknown`: não é um verbo da base nem uma variação reconhecida.
+ */
+export type NotFoundReason = "empty" | "too_long" | "unknown";
+
+export type ResolveVerbResult =
+  | {
+      /** A entrada é um verbo da base. */
+      status: "found";
+      originalVerb: VerbMatchResult;
+      variationVerb: null;
+      conjugation: ResolvedConjugation;
+    }
+  | {
+      /** A entrada não está na base, mas foi reconhecida por variação (prefixo, c/ç). */
+      status: "variation";
+      originalVerb: null;
+      variationVerb: VerbMatchResult;
+      conjugation: ResolvedConjugation;
+    }
+  | {
+      /** Nada foi reconhecido. */
+      status: "not_found";
+      reason: NotFoundReason;
+      originalVerb: null;
+      variationVerb: null;
+      conjugation: null;
+      /** Até 5 verbos da base com grafia próxima; vazio quando `reason` não é `unknown`. */
+      similarVerbs: string[];
+    };

@@ -1,7 +1,4 @@
-export {
-  resolveVerb,
-  getSimilarVerbs,
-} from "./engine";
+export { resolveVerb } from "./engine";
 
 export { ni, nw } from "./engine/normalizeVerb";
 
@@ -11,4 +8,9 @@ export type { OfflineData } from "./data-loaders";
 
 export type {
   ConjugationData,
+  NotFoundReason,
+  ResolvedConjugation,
+  ResolveVerbResult,
+  ValidPrefixResult,
+  VerbMatchResult,
 } from "./types";

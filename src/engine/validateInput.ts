@@ -67,3 +67,11 @@ export const OFFLINE_DATA_KEYS = [
  * levavam cerca de 8 segundos.
  */
 export const MAX_VERB_LENGTH = 64;
+
+/*
+ * Uma entrada só pode ser (ou parecer com) um verbo se tiver
+ * pelo menos uma letra.
+ */
+export function hasLetters(text: string): boolean {
+  return /\p{L}/u.test(text);
+}

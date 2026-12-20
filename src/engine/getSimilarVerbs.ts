@@ -3,6 +3,7 @@ import { ni } from "./normalizeVerb";
 import {
   assertOfflineData,
   assertVerbInput,
+  hasLetters,
   MAX_VERB_LENGTH,
 } from "./validateInput";
 
@@ -93,7 +94,7 @@ export async function getSimilarVerbs(
 
   const normalizedVerb = ni(verb);
 
-  if (normalizedVerb === "" || normalizedVerb.length > MAX_VERB_LENGTH) {
+  if (!hasLetters(normalizedVerb) || normalizedVerb.length > MAX_VERB_LENGTH) {
     return [];
   }
 
